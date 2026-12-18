@@ -1,77 +1,52 @@
-
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
+import { createClient } from "../../../lib/supabase/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { syncUser } from "../../../lib/supabase/sync-user";
 
-async function sha256(value: string) {
-  const result = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  );
+const headers = {
+  "Cache-Control": "private, no-store",
+  "Vary": "Cookie",
+};
 
-  return Array.from(new Uint8Array(result))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   try {
     const origin = request.headers.get("origin");
-    const requestOrigin = new URL(request.url).origin;
 
-    const localOrigins = [
-      "http://localhost:8787",
-      "http://127.0.0.1:8787",
-    ];
-
-    const isLocalMatch =
-      origin !== null &&
-      localOrigins.includes(origin) &&
-      localOrigins.includes(requestOrigin);
-
-    if (!origin || (origin !== requestOrigin && !isLocalMatch)) {
+    if (origin !== new URL(request.url).origin) {
       return NextResponse.json(
-        { success: false, message: "Invalid origin." },
-        { status: 403 }
+        {
+          success: false,
+          message: "Invalid origin.",
+        },
+        { status: 403, headers }
       );
     }
 
-    const token = request.cookies.get("shopsplit_session")?.value;
+    const supabase = await createClient();
 
-    if (!token) {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error || !data.user?.email_confirmed_at) {
       return NextResponse.json(
-        { success: false, message: "Please log in first." },
-        { status: 401 }
+        {
+          success: false,
+          message: "Please log in to continue.",
+        },
+        { status: 401, headers }
       );
     }
 
-    const { env } = getCloudflareContext();
-    const db = env.DB;
+    const rawBody: unknown = await request.json().catch(() => null);
 
-    const tokenHash = await sha256(token);
-    const now = Math.floor(Date.now() / 1000);
-
-    const session = await db.prepare(`
-      SELECT user_id
-      FROM sessions
-      WHERE token_hash = ?
-      AND expires_at > ?
-    `)
-      .bind(tokenHash, now)
-      .first<{ user_id: string }>();
-
-    if (!session) {
-      return NextResponse.json(
-        { success: false, message: "Session expired. Please log in again." },
-        { status: 401 }
-      );
-    }
-
-    const body = (await request.json().catch(() => null)) as {
-      name?: unknown;
-    } | null;
+    const body =
+      rawBody !== null &&
+      typeof rawBody === "object" &&
+      !Array.isArray(rawBody)
+        ? (rawBody as Record<string, unknown>)
+        : {};
 
     const name =
-      typeof body?.name === "string"
+      typeof body.name === "string"
         ? body.name.trim()
         : "";
 
@@ -83,26 +58,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: "Enter a valid name between 2 and 80 characters.",
+          message: "Name must contain 2 to 80 valid characters.",
         },
-        { status: 400 }
+        { status: 400, headers }
       );
     }
 
-    const user = await db.prepare(`
+    await syncUser(data.user);
+
+    const { env } = await getCloudflareContext({
+      async: true,
+    });
+
+    const user = await env.DB.prepare(`
       UPDATE users
       SET name = ?,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-        AND EXISTS (
-          SELECT 1 FROM sessions
-          WHERE user_id = users.id
-          AND token_hash = ?
-          AND expires_at > ?
-        )
+        AND email_verified = 1
       RETURNING id, name, email
     `)
-      .bind(name, session.user_id, tokenHash, now)
+      .bind(name, data.user.id)
       .first<{
         id: string;
         name: string;
@@ -110,27 +86,27 @@ export async function POST(request: NextRequest) {
       }>();
 
     if (!user) {
-      return NextResponse.json(
-        { success: false, message: "Account or session unavailable." },
-        { status: 401 }
-      );
+      throw new Error("Profile update failed.");
     }
 
-    return NextResponse.json({
-      success: true,
-      message: "Profile updated successfully!",
-      user,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Profile updated successfully!",
+        user,
+      },
+      { headers }
+    );
 
-  } catch (error) {
-    console.error("Profile update failed:", error);
+  } catch {
+    console.error("ShopSplit profile update failed.");
 
     return NextResponse.json(
       {
         success: false,
         message: "Unable to update profile. Please try again.",
       },
-      { status: 500 }
+      { status: 500, headers }
     );
   }
 }

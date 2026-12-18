@@ -19,8 +19,8 @@ export default function RegisterPage() {
     setMessage("");
     setSuccess(false);
 
-    if (password.length < 8) {
-      setMessage("Password must contain at least 8 characters.");
+    if (password.length < 12 || password.length > 128) {
+      setMessage("Password must contain 12-128 characters.");
       return;
     }
 
@@ -54,38 +54,13 @@ export default function RegisterPage() {
 
         const registeredEmail = email.trim().toLowerCase();
 
-        try {
-          const otpResponse = await fetch("/api/send-otp", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              email: registeredEmail,
-            }),
-          });
 
-          if (!otpResponse.ok) {
-            console.warn("Automatic OTP request failed.");
-          }
-        } catch {
-          console.warn("OTP request could not be completed.");
-        }
 
         window.location.href =
           "/verify-email?email=" +
           encodeURIComponent(registeredEmail);
 
         return;
-        setMessage(
-          data.message ||
-          "Account created. Email verification is required."
-        );
-
-        setName("");
-        setEmail("");
-        setPassword("");
-        setConfirmPassword("");
       } else {
         setMessage(data.message || "Registration failed.");
       }
@@ -142,7 +117,8 @@ export default function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={8}
+            minLength={12}
+            maxLength={128}
             required
           />
 

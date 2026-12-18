@@ -1,76 +1,45 @@
-
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
+import { createClient } from "../../../lib/supabase/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { syncUser } from "../../../lib/supabase/sync-user";
 
 export const dynamic = "force-dynamic";
 
-function toHex(bytes: Uint8Array) {
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function sha256(value: string) {
-  const result = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  );
-
-  return toHex(new Uint8Array(result));
-}
-
 const headers = {
   "Cache-Control": "private, no-store",
-  Vary: "Cookie",
+  "Vary": "Cookie",
 };
 
-function unauthorized() {
-  return NextResponse.json(
-    {
-      success: false,
-      authenticated: false,
-      user: null,
-      message: "Not logged in.",
-    },
-    {
-      status: 401,
-      headers,
-    }
-  );
-}
-
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const token = request.cookies.get(
-      "shopsplit_session"
-    )?.value;
+    const supabase = await createClient();
 
-    if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-      return unauthorized();
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error || !data.user?.email_confirmed_at) {
+      return NextResponse.json(
+        {
+          success: true,
+          authenticated: false,
+          user: null,
+        },
+        { headers }
+      );
     }
 
-    const tokenHash = await sha256(token);
+    await syncUser(data.user);
 
-    const { env } = getCloudflareContext();
-    const db = env.DB;
+    const { env } = await getCloudflareContext({
+      async: true,
+    });
 
-    const now = Math.floor(Date.now() / 1000);
-
-    const user = await db.prepare(`
-      SELECT
-        users.id,
-        users.name,
-        users.email,
-        users.email_verified
-      FROM sessions
-      INNER JOIN users
-        ON users.id = sessions.user_id
-      WHERE sessions.token_hash = ?
-        AND sessions.expires_at > ?
-        AND users.email_verified = 1
-      LIMIT 1
+    const user = await env.DB.prepare(`
+      SELECT id, name, email, email_verified
+      FROM users
+      WHERE id = ?
+        AND email_verified = 1
     `)
-      .bind(tokenHash, now)
+      .bind(data.user.id)
       .first<{
         id: string;
         name: string;
@@ -79,7 +48,7 @@ export async function GET(request: NextRequest) {
       }>();
 
     if (!user) {
-      return unauthorized();
+      throw new Error("User profile unavailable.");
     }
 
     return NextResponse.json(
@@ -93,14 +62,11 @@ export async function GET(request: NextRequest) {
           emailVerified: user.email_verified === 1,
         },
       },
-      {
-        status: 200,
-        headers,
-      }
+      { headers }
     );
 
-  } catch (error) {
-    console.error("Session verification failed:", error);
+  } catch {
+    console.error("Session verification failed.");
 
     return NextResponse.json(
       {
@@ -109,10 +75,7 @@ export async function GET(request: NextRequest) {
         user: null,
         message: "Unable to verify session.",
       },
-      {
-        status: 500,
-        headers,
-      }
+      { status: 500, headers }
     );
   }
 }

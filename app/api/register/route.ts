@@ -1,28 +1,24 @@
-
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { validateOrigin } from "../../../lib/supabase/security";
 import { NextResponse } from "next/server";
-
-import { hashPassword } from "../../../lib/password";
+import { createClient } from "../../../lib/supabase/server";
 
 export async function POST(request: Request) {
+  const originError = validateOrigin(request);
+
+  if (originError) {
+    return originError;
+  }
   try {
     const rawBody: unknown = await request.json().catch(() => null);
 
-if (
-  !rawBody ||
-  typeof rawBody !== "object" ||
-  Array.isArray(rawBody)
-) {
-  return NextResponse.json(
-    {
-      success: false,
-      message: "Invalid registration data.",
-    },
-    { status: 400 }
-  );
-}
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid registration data." },
+        { status: 400 }
+      );
+    }
 
-const body = rawBody as Record<string, unknown>;
+    const body = rawBody as Record<string, unknown>;
 
     const name =
       typeof body.name === "string" ? body.name.trim() : "";
@@ -57,60 +53,46 @@ const body = rawBody as Record<string, unknown>;
       return NextResponse.json(
         {
           success: false,
-          message: "Password must contain 12–128 characters.",
+          message: "Password must contain 12-128 characters.",
         },
         { status: 400 }
       );
     }
 
-    const { env } = await getCloudflareContext({ async: true });
-    const db = (env as CloudflareEnv).DB;
+    const supabase = await createClient();
 
-    const existingUser = await db
-      .prepare("SELECT id FROM users WHERE email = ?")
-      .bind(email)
-      .first();
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: name,
+        },
+      },
+    });
 
-    if (existingUser) {
+    if (error) {
+      console.error("Supabase signup error:", error.code);
+
       return NextResponse.json(
         {
           success: false,
-          message: "Unable to register with these details.",
+          message:
+            "Unable to register. Check your details or try again later.",
         },
-        { status: 409 }
+        { status: error.status === 429 ? 429 : 400 }
       );
     }
-
-    const userId = crypto.randomUUID();
-    const passwordHash = await hashPassword(password);
-
-    await db.batch([
-      db
-        .prepare(
-          `INSERT INTO users
-          (id, name, email, password_hash, email_verified)
-          VALUES (?, ?, ?, ?, 0)`
-        )
-        .bind(userId, name, email, passwordHash),
-
-      db
-        .prepare(
-          `INSERT INTO wallets
-          (user_id, available_points, pending_points, redeemed_points)
-          VALUES (?, 0, 0, 0)`
-        )
-        .bind(userId),
-    ]);
 
     return NextResponse.json(
       {
         success: true,
-        message: "Account created. Email verification is required.",
+        message: "Check your email for a verification code.",
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Registration failed:", error);
+  } catch {
+    console.error("Registration request failed.");
 
     return NextResponse.json(
       {

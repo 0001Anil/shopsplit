@@ -1,43 +1,44 @@
-﻿import { verifyPassword } from "../../../lib/password";
-
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
+import { createClient } from "../../../lib/supabase/server";
+import { syncUser } from "../../../lib/supabase/sync-user";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-const SESSION_DURATION = 7 * 24 * 60 * 60;
-const ATTEMPT_WINDOW = 15 * 60;
-const MAX_ATTEMPTS = 5;
+import {
+  checkLoginLimit,
+  clearLoginAttempts,
+} from "../../../lib/supabase/rate-limit";
 
-function toHex(bytes: Uint8Array) {
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function sha256(value: string) {
-  const result = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  );
-
-  return toHex(new Uint8Array(result));
-}
+const headers = {
+  "Cache-Control": "private, no-store",
+  "Vary": "Cookie",
+};
 
 export async function POST(request: Request) {
   try {
-    const { env } = getCloudflareContext();
-    const db = env.DB;
+    const origin = request.headers.get("origin");
 
-    const body = (await request.json().catch(() => null)) as {
-      email?: unknown;
-      password?: unknown;
-    } | null;
+    if (origin !== new URL(request.url).origin) {
+      return NextResponse.json(
+        { success: false, message: "Invalid origin." },
+        { status: 403, headers }
+      );
+    }
+
+    const rawBody: unknown = await request.json().catch(() => null);
+
+    const body =
+      rawBody !== null &&
+      typeof rawBody === "object" &&
+      !Array.isArray(rawBody)
+        ? (rawBody as Record<string, unknown>)
+        : {};
 
     const email =
-      typeof body?.email === "string"
+      typeof body.email === "string"
         ? body.email.trim().toLowerCase()
         : "";
 
     const password =
-      typeof body?.password === "string"
+      typeof body.password === "string"
         ? body.password
         : "";
 
@@ -45,169 +46,129 @@ export async function POST(request: Request) {
       !email ||
       !password ||
       email.length > 254 ||
-      password.length > 1024
+      password.length > 128 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
       return NextResponse.json(
         {
           success: false,
           message: "Enter a valid email and password.",
         },
-        { status: 400 }
+        { status: 400, headers }
       );
     }
 
-    const now = Math.floor(Date.now() / 1000);
+    const limit = await checkLoginLimit(email, request);
 
-    const ip =
-      request.headers.get("CF-Connecting-IP") || "local";
-
-    const attemptKey = await sha256(
-      email + "|" + ip
-    );
-
-    const attempt = await db.prepare(`
-      INSERT INTO login_attempts
-        (attempt_key, attempts, window_started_at, blocked_until)
-      VALUES (?, 1, ?, 0)
-      ON CONFLICT(attempt_key) DO UPDATE SET
-        attempts = CASE
-          WHEN window_started_at <= ? THEN 1
-          ELSE attempts + 1
-        END,
-        window_started_at = CASE
-          WHEN window_started_at <= ? THEN excluded.window_started_at
-          ELSE window_started_at
-        END,
-        blocked_until = CASE
-          WHEN window_started_at <= ? THEN 0
-          WHEN attempts >= ? THEN window_started_at + ?
-          ELSE blocked_until
-        END
-      RETURNING attempts, blocked_until
-    `)
-      .bind(
-        attemptKey,
-        now,
-        now - ATTEMPT_WINDOW,
-        now - ATTEMPT_WINDOW,
-        now - ATTEMPT_WINDOW,
-        MAX_ATTEMPTS,
-        ATTEMPT_WINDOW
-      )
-      .first<{
-        attempts: number;
-        blocked_until: number;
-      }>();
-
-    if (
-      !attempt ||
-      attempt.attempts > MAX_ATTEMPTS ||
-      attempt.blocked_until > now
-    ) {
+    if (!limit.allowed) {
       return NextResponse.json(
         {
           success: false,
-          message: "Too many attempts. Please try again later.",
+          message: "Too many login attempts. Please try again later.",
         },
-        { status: 429 }
+        {
+          status: 429,
+          headers: {
+            ...headers,
+            "Retry-After": String(Math.max(1, limit.retryAfter)),
+          },
+        }
       );
     }
 
-    const user = await db.prepare(`
-      SELECT id, name, email, email_verified, password_hash
-      FROM users
-      WHERE email = ?
-    `)
-      .bind(email)
-      .first<{
-        id: string;
-        name: string;
-        email: string;
-        email_verified: number;
-        password_hash: string | null;
-      }>();
+    const supabase = await createClient();
 
-    const validPassword = await verifyPassword(
-      password,
-      user?.password_hash ??
-        "pbkdf2_sha256$100000$00000000000000000000000000000000$" +
-        "0".repeat(64)
-    );
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (!user || !user.password_hash || !validPassword) {
+    if (error) {
+      if (error.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Too many attempts. Please try again later.",
+          },
+          { status: 429, headers }
+        );
+      }
+
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid email or password.",
+          message: "Invalid credentials or email not verified.",
         },
-        { status: 401 }
+        { status: 401, headers }
       );
     }
 
-    if (user.email_verified !== 1) {
+    if (!data.user?.email_confirmed_at || !data.session) {
+      await supabase.auth.signOut({ scope: "local" });
+
       return NextResponse.json(
         {
           success: false,
           message: "Please verify your email before logging in.",
-          requiresVerification: true,
         },
-        { status: 403 }
+        { status: 403, headers }
       );
     }
 
-    const token = toHex(
-      crypto.getRandomValues(new Uint8Array(32))
-    );
+    try {
+      await syncUser(data.user);
 
-    const tokenHash = await sha256(token);
+      const { env } = await getCloudflareContext({
+        async: true,
+      });
 
-    await db.batch([
-      db.prepare(`
-        INSERT INTO sessions
-          (id, user_id, token_hash, expires_at, created_at)
-        VALUES (?, ?, ?, ?, ?)
-      `).bind(
-        crypto.randomUUID(),
-        user.id,
-        tokenHash,
-        now + SESSION_DURATION,
-        now
-      ),
+      const user = await env.DB.prepare(`
+        SELECT id, name, email
+        FROM users
+        WHERE id = ?
+          AND email_verified = 1
+      `)
+        .bind(data.user.id)
+        .first<{
+          id: string;
+          name: string;
+          email: string;
+        }>();
 
-      db.prepare(`
-        DELETE FROM login_attempts WHERE attempt_key = ?
-      `).bind(attemptKey),
-    ]);
+      if (!user) {
+        throw new Error("User profile unavailable.");
+      }
 
-    const response = NextResponse.json({
-      success: true,
-      message: "Login successful!",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
-    });
+      try {
+        await clearLoginAttempts(limit.attemptKey);
+      } catch {
+        console.error("Login attempt cleanup failed.");
+      }
 
-    response.cookies.set("shopsplit_session", token, {
-      httpOnly: true,
-      secure: new URL(request.url).protocol === "https:",
-      sameSite: "lax",
-      path: "/",
-      maxAge: SESSION_DURATION,
-    });
+      return NextResponse.json(
+        {
+          success: true,
+          message: "Login successful!",
+          user,
+        },
+        { headers }
+      );
 
-    return response;
+    } catch {
+      await supabase.auth.signOut({ scope: "local" });
+      throw new Error("Account synchronisation failed.");
+    }
 
-  } catch (error) {
-    console.error("Login failed:", error);
+  } catch {
+    console.error("ShopSplit login failed.");
 
     return NextResponse.json(
       {
         success: false,
         message: "Unable to log in. Please try again.",
       },
-      { status: 500 }
+      { status: 500, headers }
     );
   }
 }

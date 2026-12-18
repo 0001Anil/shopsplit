@@ -1,3 +1,4 @@
+﻿import { hashPassword } from "../../../lib/password";
 
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -13,35 +14,6 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-async function hashPassword(password: string) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const encoder = new TextEncoder();
-  const iterations = 600000;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations,
-      hash: "SHA-256",
-    },
-    key,
-    256
-  );
-
-  return `pbkdf2_sha256$${iterations}$${toHex(salt)}$${toHex(
-    new Uint8Array(bits)
-  )}`;
 }
 
 async function hashOTP(
@@ -296,3 +268,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

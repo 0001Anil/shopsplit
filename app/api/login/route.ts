@@ -1,7 +1,7 @@
+﻿import { verifyPassword } from "../../../lib/password";
 
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-
 const SESSION_DURATION = 7 * 24 * 60 * 60;
 const ATTEMPT_WINDOW = 15 * 60;
 const MAX_ATTEMPTS = 5;
@@ -19,68 +19,6 @@ async function sha256(value: string) {
   );
 
   return toHex(new Uint8Array(result));
-}
-
-async function verifyPassword(
-  password: string,
-  storedHash: string
-) {
-  const parts = storedHash.split("$");
-
-  if (parts.length !== 4) return false;
-
-  const [algorithm, iterationText, saltHex, expectedHash] =
-    parts;
-
-  const iterations = Number(iterationText);
-
-  if (
-    algorithm !== "pbkdf2_sha256" ||
-    !Number.isInteger(iterations) ||
-    iterations < 1 ||
-    iterations > 1000000 ||
-    !/^(?:[a-f0-9]{2})+$/i.test(saltHex) ||
-    !/^[a-f0-9]{64}$/i.test(expectedHash)
-  ) {
-    return false;
-  }
-
-  const salt = new Uint8Array(saltHex.length / 2);
-
-  for (let i = 0; i < salt.length; i++) {
-    salt[i] = parseInt(saltHex.slice(i * 2, i * 2 + 2), 16);
-  }
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations,
-      hash: "SHA-256",
-    },
-    key,
-    256
-  );
-
-  const actualHash = toHex(new Uint8Array(bits));
-
-  let difference = 0;
-
-  for (let i = 0; i < 64; i++) {
-    difference |=
-      actualHash.charCodeAt(i) ^
-      expectedHash.toLowerCase().charCodeAt(i);
-  }
-
-  return difference === 0;
 }
 
 export async function POST(request: Request) {
@@ -273,3 +211,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

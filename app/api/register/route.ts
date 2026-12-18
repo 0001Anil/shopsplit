@@ -2,39 +2,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextResponse } from "next/server";
 
-async function hashPassword(password: string) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const encoder = new TextEncoder();
-  const iterations = 600000;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations,
-      hash: "SHA-256",
-    },
-    key,
-    256
-  );
-
-  const toHex = (bytes: Uint8Array) =>
-    Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-
-  return `pbkdf2_sha256$${iterations}$${toHex(salt)}$${toHex(
-    new Uint8Array(bits)
-  )}`;
-}
+import { hashPassword } from "../../../lib/password";
 
 export async function POST(request: Request) {
   try {

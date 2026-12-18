@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
       price: 1299,
       rating: 4.2,
       image: null,
-      url: `https://www.amazon.in/s?k=${encodedQuery}`,
+     url: `https://www.amazon.in/s?k=${encodedQuery}&tag=shopsplit-21`,
     },
     {
       id: 2,

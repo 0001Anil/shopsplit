@@ -8,3 +8,19 @@ out/
 .dev.vars*
 *.log
 *.tsbuildinfo
+
+!.dev.vars.example
+
+# Local backup files
+*.bak
+*.backup
+*.tmp
+
+# Local database files
+*.sqlite
+*.sqlite3
+*.db
+
+# Development-only database testing API
+/app/api/db-test/
+/local-backups/

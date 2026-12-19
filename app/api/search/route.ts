@@ -1,57 +1,89 @@
-
-import { NextRequest, NextResponse } from "next/server";
-import { searchProducts } from "../../../lib/products/search";
+﻿import { NextRequest, NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { searchHybridProducts } from "../../../lib/products/hybrid-search";
+import { getSearchClientId } from "../../../lib/products/search-identity";
+import {
+  createFallbackResponse,
+  getFallbackLinks
+} from "../../../lib/products/fallback";
 
 export async function GET(request: NextRequest) {
   const query =
     request.nextUrl.searchParams.get("q")?.trim() || "";
 
-  if (!query) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Please enter a product name.",
-      },
-      { status: 400 }
-    );
-  }
+  const headers = {
+    "Cache-Control": "no-store"
+  };
 
-  if (query.length > 150) {
+  if (query.length < 2 || query.length > 150) {
     return NextResponse.json(
       {
         success: false,
-        error: "Product name is too long.",
+        error: "Enter a product name between 2 and 150 characters."
       },
-      { status: 400 }
+      { status: 400, headers }
     );
   }
 
   try {
-    const response = await searchProducts(query);
+    const { env } = await getCloudflareContext({
+      async: true
+    });
 
-    const products = response.results.flatMap(
-      (result) => result.products
+    const config = env as typeof env & {
+      SERPAPI_API_KEY?: string;
+      SEARCH_IDENTITY_SECRET?: string;
+    };
+
+    const apiKey = config.SERPAPI_API_KEY || "";
+    const identitySecret =
+      config.SEARCH_IDENTITY_SECRET || "";
+
+    if (identitySecret.length < 32) {
+      return NextResponse.json(
+        {
+          ...createFallbackResponse(query, "not_configured"),
+          links: getFallbackLinks(query)
+        },
+        { status: 200, headers }
+      );
+    }
+
+    const clientId = await getSearchClientId(
+      request,
+      identitySecret
     );
+
+    const response = await searchHybridProducts(
+      query,
+      {
+        db: env.DB,
+        apiKey,
+        clientId
+      }
+    );
+
+    const products =
+      response.products ??
+      response.results.flatMap(result => result.products);
 
     return NextResponse.json(
       {
         ...response,
-        products,
+        products
       },
       {
-        status: response.success ? 200 : 503,
-        headers: {
-          "Cache-Control": "no-store",
-        },
+        status: response.success ? 200 : 400,
+        headers
       }
     );
   } catch {
     return NextResponse.json(
       {
-        success: false,
-        error: "Search is temporarily unavailable.",
+        ...createFallbackResponse(query, "api_unavailable"),
+        links: getFallbackLinks(query)
       },
-      { status: 500 }
+      { status: 200, headers }
     );
   }
 }

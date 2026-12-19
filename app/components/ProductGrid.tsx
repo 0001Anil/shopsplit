@@ -1,0 +1,320 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import type {
+  Product,
+  ProductDetailsResponse
+} from "../../lib/products/types";
+
+import ProductComparison from "./ProductComparison";
+
+interface ProductGridProps {
+  products: Product[];
+  query: string;
+  message?: string;
+}
+
+function safeUrl(value?: string | null): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function ProductGrid({
+  products,
+  query,
+  message
+}: ProductGridProps) {
+  const [visibleCount, setVisibleCount] = useState(5);
+  const [sort, setSort] = useState("relevance");
+  const [retailer, setRetailer] = useState("all");
+
+  const [selectedProduct, setSelectedProduct] =
+    useState<Product | null>(null);
+
+  const [details, setDetails] =
+    useState<ProductDetailsResponse | null>(null);
+
+  const [comparisonLoading, setComparisonLoading] =
+    useState(false);
+
+  const [comparisonError, setComparisonError] =
+    useState("");
+
+  const comparisonRequest =
+    useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      comparisonRequest.current?.abort();
+    };
+  }, []);
+
+  async function openComparison(product: Product) {
+    if (!product.immersiveToken) return;
+
+    comparisonRequest.current?.abort();
+
+    const controller = new AbortController();
+    comparisonRequest.current = controller;
+
+    setSelectedProduct(product);
+    setDetails(null);
+    setComparisonError("");
+    setComparisonLoading(true);
+
+    try {
+      const response = await fetch("/api/product-details", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          token: product.immersiveToken,
+          query
+        }),
+        signal: controller.signal
+      });
+
+      const data =
+        await response.json() as ProductDetailsResponse;
+
+      if (
+        controller.signal.aborted ||
+        comparisonRequest.current !== controller
+      ) return;
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to retrieve seller offers."
+        );
+      }
+
+      setDetails(data);
+
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        comparisonRequest.current !== controller
+      ) return;
+
+      setComparisonError(
+        error instanceof Error
+          ? error.message
+          : "Product comparison is unavailable."
+      );
+
+    } finally {
+      if (
+        !controller.signal.aborted &&
+        comparisonRequest.current === controller
+      ) {
+        setComparisonLoading(false);
+      }
+    }
+  }
+
+  function closeComparison() {
+    comparisonRequest.current?.abort();
+    comparisonRequest.current = null;
+
+    setSelectedProduct(null);
+    setDetails(null);
+    setComparisonError("");
+    setComparisonLoading(false);
+  }
+
+  const retailers = Array.from(
+    new Set(products.map(product => product.store))
+  ).sort();
+
+  const filtered = products.filter(
+    product => retailer === "all" ||
+      product.store === retailer
+  );
+
+  const sorted = [...filtered];
+
+  if (sort === "low") {
+    sorted.sort((a, b) =>
+      (a.price ?? Infinity) - (b.price ?? Infinity)
+    );
+  }
+
+  if (sort === "high") {
+    sorted.sort((a, b) =>
+      (b.price ?? -Infinity) - (a.price ?? -Infinity)
+    );
+  }
+
+  const visibleProducts = sorted.slice(0, visibleCount);
+
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2
+    }).format(price);
+
+  return (
+    <section className="live-products">
+      <div className="product-results-heading">
+        <div>
+          <p className="eyebrow">DISCOVER AND COMPARE</p>
+          <h2>Results for &quot;{query}&quot;</h2>
+          <p className="product-result-count">
+            {products.length} products across {retailers.length} retailers
+          </p>
+        </div>
+
+        <div className="product-controls">
+          <select
+            aria-label="Filter by retailer"
+            value={retailer}
+            onChange={event => {
+              setRetailer(event.target.value);
+              setVisibleCount(5);
+            }}
+          >
+            <option value="all">All retailers</option>
+            {retailers.map(store => (
+              <option key={store} value={store}>
+                {store}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Sort products"
+            value={sort}
+            onChange={event => {
+              setSort(event.target.value);
+              setVisibleCount(5);
+            }}
+          >
+            <option value="relevance">Relevance</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      {message && (
+        <p className="product-data-message">{message}</p>
+      )}
+
+      <div className="live-product-grid">
+        {visibleProducts.map((product, index) => {
+          const image = safeUrl(product.image);
+          const destination = safeUrl(product.url);
+
+          return (
+            <article
+              className="live-product-card"
+              key={`${product.store}-${product.id}-${index}`}
+            >
+              <div className="live-product-image">
+                <span className="product-image-placeholder">
+                  Image unavailable
+                </span>
+
+                {image && (
+                  <img
+                    src={image}
+                    alt={product.title}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={event => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+              </div>
+
+              <div className="live-product-body">
+                <span className="product-retailer">
+                  {product.store}
+                </span>
+
+                <h3>{product.title}</h3>
+
+                <div className="product-price">
+                  {product.price !== null
+                    ? formatPrice(product.price)
+                    : "Check price"}
+                </div>
+
+                <div className="product-rating">
+                  {product.rating !== null
+                    ? `\u2605 ${product.rating}`
+                    : "Not yet rated"}
+
+                  {product.reviewCount !== null &&
+                    ` (${product.reviewCount.toLocaleString("en-IN")})`}
+                </div>
+
+                {product.immersiveToken ? (
+                  <button
+                    type="button"
+                    className="product-view-button product-compare-button"
+                    onClick={() => openComparison(product)}
+                  >
+                    Compare prices &rarr;
+                  </button>
+                ) : destination ? (
+                  <a
+                    className="product-view-button"
+                    href={destination}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View product &rarr;
+                  </a>
+                ) : (
+                  <span className="product-view-button disabled">
+                    Link unavailable
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="product-load-more">
+        {visibleCount < sorted.length && (
+          <button
+            type="button"
+            onClick={() => setVisibleCount(count => count + 5)}
+          >
+            Load More Products
+          </button>
+        )}
+
+        <p>
+          Showing {visibleProducts.length} of {sorted.length} products
+        </p>
+      </div>
+
+      <p className="product-data-message">
+        Prices and availability may change.
+        Confirm details before purchasing.
+      </p>
+      {selectedProduct && (
+        <ProductComparison
+          product={selectedProduct}
+          details={details}
+          loading={comparisonLoading}
+          error={comparisonError}
+          onClose={closeComparison}
+          onRetry={() => openComparison(selectedProduct)}
+        />
+      )}
+    </section>
+  );
+}

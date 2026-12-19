@@ -1,8 +1,10 @@
 
 "use client";
+import ProductGrid from "./components/ProductGrid";
 
 import { FormEvent, useState, useEffect, useRef } from "react";
 import type {
+  Product,
   MarketplaceResult,
   SearchResponse,
 } from "../lib/products/types";
@@ -50,11 +52,37 @@ export default function Home() {
   const [searchResults, setSearchResults] =
     useState<MarketplaceResult[]>([]);
 
+  const [liveProducts, setLiveProducts] = useState<Product[]>([]);
+  const [searchMode, setSearchMode] = useState<SearchResponse["mode"]>("links");
+  const [searchMessage, setSearchMessage] = useState("");
+  const [fallbackLinks, setFallbackLinks] = useState<
+    { store: string; url: string }[]
+  >([]);
+
   const [searchLoading, setSearchLoading] = useState(false);
 
   const [searchError, setSearchError] = useState("");
 
   const searchRequestId = useRef(0);
+
+  useEffect(() => {
+    if (searchLoading || searchError || !searched) return;
+
+    const results = document.querySelector(".live-products");
+
+    if (!results) return;
+
+    const frame = requestAnimationFrame(() => {
+      results.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start"
+      });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [searchLoading, searchError, searched]);
   const [user, setUser] = useState<{
     id: string;
     name: string;
@@ -135,6 +163,10 @@ export default function Home() {
     setSearchLoading(true);
     setSearchError("");
     setSearchResults([]);
+    setLiveProducts([]);
+    setSearchMode("links");
+    setSearchMessage("");
+    setFallbackLinks([]);
 
     try {
       const response = await fetch(
@@ -147,6 +179,7 @@ export default function Home() {
 
       const data = (await response.json()) as SearchResponse & {
         error?: string;
+        links?: { store: string; url: string }[];
       };
 
       if (!response.ok || !data.success) {
@@ -157,6 +190,13 @@ export default function Home() {
 
       if (requestId === searchRequestId.current) {
         setSearchResults(data.results);
+        setLiveProducts(
+          data.products ??
+          data.results.flatMap(result => result.products)
+        );
+        setSearchMode(data.mode);
+        setSearchMessage(data.message ?? "");
+        setFallbackLinks(data.links ?? []);
       }
     } catch (error) {
       if (requestId === searchRequestId.current) {
@@ -354,7 +394,7 @@ export default function Home() {
 
         <h1>
           One search.<br />
-          Three stores. One smart choice.
+          Endless shopping possibilities.
         </h1>
 
         <p className="hero-copy">
@@ -429,7 +469,7 @@ export default function Home() {
                 margin: "10px 0",
               }}
             >
-              Your shopping. Your rewards. ✨
+              Explore more. Earn SplitCoins.
             </h2>
 
             <p
@@ -440,10 +480,7 @@ export default function Home() {
                 maxWidth: "650px",
               }}
             >
-              We earn through affiliate partnerships.
-              With eligible partners, we plan to share
-              a little back with you through SplitCoins.
-              Because smart shopping deserves rewards.
+              Explore ShopSplit and earn SplitCoins through eligible platform activities when our rewards programme launches. No purchase required.
             </p>
 
             <span
@@ -458,7 +495,7 @@ export default function Home() {
                 marginTop: "14px",
               }}
             >
-              ✧ REWARDS COMING SOON
+              REWARDS COMING SOON
             </span>
           </div>
 
@@ -481,9 +518,7 @@ export default function Home() {
             lineHeight: 1.6,
           }}
         >
-          Rewards will be available only through eligible
-          participating partners. Amazon purchases are
-          excluded from the rewards programme.
+          SplitCoins is an upcoming engagement rewards programme. Rewards will not be linked to purchases or retailer link clicks.
         </p>
       </section>
 
@@ -497,7 +532,7 @@ export default function Home() {
             fontWeight: 600,
           }}
         >
-          Searching Amazon, Flipkart and Myntra...
+          Discovering products across shopping websites...
         </p>
       )}
 
@@ -517,123 +552,51 @@ export default function Home() {
         </p>
       )}
 
-      <section className="results-heading">
-        <div>
-          <p className="eyebrow">YOUR SHOPPING SHORTLIST</p>
-
-          <h2>
-            {searched
-              ? `Search links for “${searched}”`
-              : "Compare stores"}
-          </h2>
-
-          <p>
-            {searched
-              ? "Open each store to view its current listings and prices."
-              : "Search once to open the same product search across three stores."}
-          </p>
-        </div>
-
-        <span className="store-count">03 STORES</span>
-      </section>
-
-      <section
-        className="store-grid"
-        aria-label="Shopping store comparison"
-      >
-        {stores.map((store) => (
-          <article className="store-card" key={store.name}>
-            <header className={`store-header ${store.className}`}>
-              <span className="store-symbol">
-                {store.name === "Amazon"
-                  ? "a"
-                  : store.name === "Flipkart"
-                    ? "F"
-                    : "M"}
-              </span>
-
-              <div>
-                <strong>{store.name}</strong>
-                <small>{store.subtitle}</small>
+      {!searchLoading && !searchError && searched && (
+        <>
+          {searchMode === "live" && liveProducts.length > 0 ? (
+            <ProductGrid
+              key={searched}
+              products={liveProducts}
+              query={searched}
+              message={searchMessage}
+            />
+          ) : (
+            <section className="live-products">
+              <div className="product-results-heading">
+                <div>
+                  <p className="eyebrow">EXPLORE SHOPPING OPTIONS</p>
+                  <h2>Search results for &quot;{searched}&quot;</h2>
+                </div>
               </div>
 
-              <span className="external">↗</span>
-            </header>
-
-            <div className="store-body">
-              <div
-                className="store-illustration"
-                aria-hidden="true"
-              >
-                <span>✧</span>
-                <span>🛍️</span>
-                <span>✧</span>
-              </div>
-
-              <h3>
-                {searched
-                  ? searched
-                  : "Waiting for your search"}
-              </h3>
-
-
-              <p>
-                {searchLoading
-                  ? "Searching marketplace..."
-                  : searched
-                    ? searchResults.find(
-                      (result) => result.store === store.name
-                    )?.message || "Marketplace results unavailable."
-                    : store.note}
+              <p className="product-data-message">
+                {searchMessage || "Live products are currently unavailable."}
               </p>
 
+              <div className="store-grid">
+                {fallbackLinks.map(link => (
+                  <article className="store-card" key={link.store}>
+                    <div className="store-body">
+                      <h3>{link.store}</h3>
+                      <p>Explore products directly on this shopping website.</p>
 
-              {searched &&
-                searchResults.find(
-                  (result) => result.store === store.name
-                )?.products[0]?.url ? (
-                <>
-                  <a
-                    className="store-button"
-                    href={
-                      searchResults.find(
-                        (result) => result.store === store.name
-                      )?.products[0]?.url
-                    }
-                    target="_blank"
-                    rel={
-                      store.name === "Amazon"
-                        ? "noopener noreferrer sponsored"
-                        : "noopener noreferrer"
-                    }
-                  >
-                    View {store.name} results <span>↗</span>
-                  </a>
-
-                  {store.name === "Amazon" && (
-                    <p
-                      style={{
-                        fontSize: "12px",
-                        color: "#71647e",
-                        textAlign: "center",
-                        marginTop: "8px",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      We may earn a commission from
-                      qualifying purchases.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <span className="store-button disabled">
-                  Search to get started
-                </span>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
+                      <a
+                        className="store-button"
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Search on {link.store} &rarr;
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
 
       <aside className="notice">
         <span className="notice-icon">💡</span>
@@ -642,11 +605,7 @@ export default function Home() {
           <strong>Price transparency matters</strong>
 
           <p>
-            ShopSplit currently creates direct store-search
-            links. Automatic product listings, matched
-            products and live prices will be added after
-            authorised merchant feeds or APIs are connected.
-            No sample prices are presented as live.
+            ShopSplit helps you discover products and compare listed prices across multiple shopping websites. Prices and availability may change. Always verify product details on the retailer website before purchasing.
           </p>
         </div>
       </aside>
@@ -664,7 +623,7 @@ export default function Home() {
           <div>
             <span>♡</span>
             <strong>Compare clearly</strong>
-            <small>Three stores together</small>
+            <small>Multiple retailers together</small>
           </div>
 
           <div>

@@ -1,4 +1,8 @@
-﻿import type { ProductDetailsResponse } from "./types";
+import type { ProductDetailsResponse } from "./types";
+
+import {
+  validateCachedProductDetails
+} from "./details-validation";
 
 const DEFAULT_TTL = 60 * 60 * 1000;
 
@@ -6,6 +10,7 @@ export async function createDetailsCacheKey(
   token: string,
   provider: string = "serpapi"
 ): Promise<string> {
+
   const bytes = new TextEncoder().encode(token);
 
   const digest = await crypto.subtle.digest(
@@ -25,7 +30,11 @@ export async function getCachedProductDetails(
   token: string,
   provider: string = "serpapi"
 ): Promise<ProductDetailsResponse | null> {
-  const key = await createDetailsCacheKey(token, provider);
+
+  const key = await createDetailsCacheKey(
+    token,
+    provider
+  );
 
   const row = await db.prepare(`
     SELECT response_json
@@ -39,18 +48,12 @@ export async function getCachedProductDetails(
   if (!row) return null;
 
   try {
-    const details = JSON.parse(row.response_json);
+    const details: unknown = JSON.parse(
+      row.response_json
+    );
 
-    if (
-      details.success !== true ||
-      typeof details.title !== "string" ||
-      !Array.isArray(details.images) ||
-      !Array.isArray(details.sellers)
-    ) {
-      return null;
-    }
+    return validateCachedProductDetails(details);
 
-    return details as ProductDetailsResponse;
   } catch {
     return null;
   }
@@ -63,17 +66,31 @@ export async function saveCachedProductDetails(
   provider: string = "serpapi",
   ttl: number = DEFAULT_TTL
 ): Promise<void> {
+
   if (
-    !details.success ||
-    !details.sellers.length ||
-    !Number.isFinite(ttl) ||
+    !Number.isSafeInteger(ttl) ||
     ttl <= 0
   ) {
     return;
   }
 
-  const key = await createDetailsCacheKey(token, provider);
+  const validatedDetails =
+    validateCachedProductDetails(details);
+
+  if (!validatedDetails) {
+    return;
+  }
+
+  const key = await createDetailsCacheKey(
+    token,
+    provider
+  );
+
   const now = Date.now();
+
+  if (!Number.isSafeInteger(now + ttl)) {
+    return;
+  }
 
   await db.prepare(`
     INSERT INTO product_details_cache (
@@ -92,7 +109,7 @@ export async function saveCachedProductDetails(
     .bind(
       key,
       provider,
-      JSON.stringify(details),
+      JSON.stringify(validatedDetails),
       now,
       now + ttl
     )
@@ -102,6 +119,7 @@ export async function saveCachedProductDetails(
 export async function clearExpiredProductDetails(
   db: D1Database
 ): Promise<void> {
+
   await db.prepare(`
     DELETE FROM product_details_cache
     WHERE expires_at <= ?

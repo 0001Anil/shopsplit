@@ -1,4 +1,4 @@
-﻿export const SEARCH_LIMITS = {
+export const SEARCH_LIMITS = {
   requestsPerMinute: 10,
   freshRequestsPerHour: 5,
   globalRequestsPerDay: 10,
@@ -114,4 +114,76 @@ export async function clearExpiredRateLimits(
     )
     .bind(Date.now())
     .run();
+}
+
+/**
+ * Inspect a rate-limit window without consuming
+ * a request allowance.
+ *
+ * This is a preliminary check only.
+ * Final enforcement must use checkRateLimit().
+ */
+export async function peekRateLimit(
+  db: D1Database,
+  key: string,
+  limit: number
+): Promise<RateLimitResult> {
+
+  if (
+    !key ||
+    !Number.isSafeInteger(limit) ||
+    limit <= 0
+  ) {
+    throw new Error("Invalid rate limit configuration.");
+  }
+
+  const now = Date.now();
+
+  const row = await db
+    .prepare(
+      `SELECT request_count, expires_at
+       FROM search_rate_limits
+       WHERE rate_key = ?`
+    )
+    .bind(key)
+    .first<{
+      request_count: number;
+      expires_at: number;
+    }>();
+
+  if (!row || row.expires_at <= now) {
+    return {
+      allowed: true,
+      limit,
+      remaining: limit,
+      retryAfter: 0
+    };
+  }
+
+  if (
+    !Number.isSafeInteger(row.request_count) ||
+    row.request_count < 0 ||
+    !Number.isSafeInteger(row.expires_at)
+  ) {
+    throw new Error("Invalid rate limit record.");
+  }
+
+  if (row.request_count >= limit) {
+    return {
+      allowed: false,
+      limit,
+      remaining: 0,
+      retryAfter: Math.max(
+        1,
+        Math.ceil((row.expires_at - now) / 1000)
+      )
+    };
+  }
+
+  return {
+    allowed: true,
+    limit,
+    remaining: limit - row.request_count,
+    retryAfter: 0
+  };
 }

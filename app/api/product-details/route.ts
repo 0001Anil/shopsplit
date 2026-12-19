@@ -1,3 +1,11 @@
+import {
+  checkRateLimit,
+  SEARCH_LIMITS
+} from "../../../lib/products/search-rate-limit";
+import {
+  readLimitedRequestBody,
+  RequestBodyTooLargeError
+} from "../../../lib/products/request-body";
 import { getCloudflareAffiliateConfig } from "../../../lib/affiliate/cloudflare-config";
 import { NextRequest, NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -11,13 +19,42 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const raw = await request.text();
+    const contentType = (
+      request.headers.get("content-type") || ""
+    )
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
 
-    if (raw.length > 50000) {
+    if (contentType !== "application/json") {
       return NextResponse.json({
         success: false,
-        message: "Request is too large."
-      }, { status: 413, headers });
+        message: "Unsupported media type. Use application/json."
+      }, {
+        status: 415,
+        headers
+      });
+    }
+
+    let raw: string;
+
+    try {
+      raw = await readLimitedRequestBody(
+        request,
+        50000
+      );
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) {
+        return NextResponse.json({
+          success: false,
+          message: "Request is too large."
+        }, { status: 413, headers });
+      }
+
+      return NextResponse.json({
+        success: false,
+        message: "Invalid request body."
+      }, { status: 400, headers });
     }
 
     let body;
@@ -66,6 +103,32 @@ export async function POST(request: NextRequest) {
       }, { status: 503, headers });
     }
 
+    const clientId = await getSearchClientId(
+      request,
+      secret
+    );
+
+    const limit = await checkRateLimit(
+      env.DB,
+      `search:client:${clientId}`,
+      SEARCH_LIMITS.requestsPerMinute,
+      SEARCH_LIMITS.minuteMs
+    );
+
+    if (!limit.allowed) {
+      return NextResponse.json({
+        success: false,
+        message: "Too many requests. Please try again shortly.",
+        retryAfter: limit.retryAfter
+      }, {
+        status: 429,
+        headers: {
+          ...headers,
+          "Retry-After": String(limit.retryAfter)
+        }
+      });
+    }
+
     const { getCachedProducts } = await import(
       "../../../lib/products/cache"
     );
@@ -87,10 +150,7 @@ export async function POST(request: NextRequest) {
       }, { status: 400, headers });
     }
 
-    const clientId = await getSearchClientId(
-      request,
-      secret
-    );
+
 
     const details = await compareProduct(token, {
       db: env.DB,

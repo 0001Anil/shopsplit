@@ -1,4 +1,5 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { validateSearchQuery } from "../../../lib/products/search-query";
+import { NextRequest, NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { searchHybridProducts } from "../../../lib/products/hybrid-search";
 import { getSearchClientId } from "../../../lib/products/search-identity";
@@ -8,22 +9,25 @@ import {
 } from "../../../lib/products/fallback";
 
 export async function GET(request: NextRequest) {
-  const query =
-    request.nextUrl.searchParams.get("q")?.trim() || "";
-
   const headers = {
     "Cache-Control": "no-store"
   };
 
-  if (query.length < 2 || query.length > 150) {
+  const validation = validateSearchQuery(
+    request.nextUrl.searchParams
+  );
+
+  if (validation.success === false) {
     return NextResponse.json(
       {
         success: false,
-        error: "Enter a product name between 2 and 150 characters."
+        error: validation.error
       },
       { status: 400, headers }
     );
   }
+
+  const query = validation.query;
 
   try {
     const { env } = await getCloudflareContext({
@@ -62,6 +66,33 @@ export async function GET(request: NextRequest) {
         clientId
       }
     );
+
+    if (
+      "rateLimited" in response &&
+      response.rateLimited === true
+    ) {
+      const retryAfter =
+        "retryAfter" in response &&
+        typeof response.retryAfter === "number" &&
+        Number.isFinite(response.retryAfter)
+          ? Math.max(1, Math.ceil(response.retryAfter))
+          : 60;
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Too many searches. Please try again shortly.",
+          retryAfter
+        },
+        {
+          status: 429,
+          headers: {
+            ...headers,
+            "Retry-After": String(retryAfter)
+          }
+        }
+      );
+    }
 
     const products =
       response.products ??

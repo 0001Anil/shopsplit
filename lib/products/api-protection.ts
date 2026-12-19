@@ -5,6 +5,7 @@ import {
 } from "./global-api-lock";
 import {
   checkRateLimit,
+  peekRateLimit,
   SEARCH_LIMITS
 } from "./search-rate-limit";
 
@@ -55,6 +56,42 @@ export async function executeProtectedApiRequest<T>(
     }
 
     try {
+      const clientPrecheck = await peekRateLimit(
+        db,
+        `fresh:client:${clientId}`,
+        SEARCH_LIMITS.freshRequestsPerHour
+      );
+
+      if (!clientPrecheck.allowed) {
+        return {
+          success: false,
+          reason: "client_rate_limited",
+          retryAfter: clientPrecheck.retryAfter
+        };
+      }
+
+      const globalPrecheck = await peekRateLimit(
+        db,
+        globalRateKey,
+        SEARCH_LIMITS.globalRequestsPerDay
+      );
+
+      if (!globalPrecheck.allowed) {
+        return {
+          success: false,
+          reason: "global_rate_limited",
+          retryAfter: globalPrecheck.retryAfter
+        };
+      }
+
+      if (lock.expiresAt - Date.now() < 35000) {
+        return {
+          success: false,
+          reason: "api_busy",
+          retryAfter: 5
+        };
+      }
+
       const quota = await quotaProvider(apiKey);
 
       if (!quota.available) {
@@ -72,6 +109,42 @@ export async function executeProtectedApiRequest<T>(
       }
 
       const restricted = quota.status === "restricted";
+
+      const effectiveClientPrecheck = await peekRateLimit(
+        db,
+        `fresh:client:${clientId}`,
+        restricted ? 2 : SEARCH_LIMITS.freshRequestsPerHour
+      );
+
+      if (!effectiveClientPrecheck.allowed) {
+        return {
+          success: false,
+          reason: "client_rate_limited",
+          retryAfter: effectiveClientPrecheck.retryAfter
+        };
+      }
+
+      const effectiveGlobalPrecheck = await peekRateLimit(
+        db,
+        globalRateKey,
+        restricted ? 3 : SEARCH_LIMITS.globalRequestsPerDay
+      );
+
+      if (!effectiveGlobalPrecheck.allowed) {
+        return {
+          success: false,
+          reason: "global_rate_limited",
+          retryAfter: effectiveGlobalPrecheck.retryAfter
+        };
+      }
+
+      if (lock.expiresAt - Date.now() < 20000) {
+        return {
+          success: false,
+          reason: "api_busy",
+          retryAfter: 5
+        };
+      }
 
       const clientLimit = await checkRateLimit(
         db,

@@ -1,3 +1,4 @@
+import { validateCachedProducts } from "./product-validation";
 
 import type { Product } from "./types";
 
@@ -36,7 +37,7 @@ export async function getCachedProducts(
   try {
     const products = JSON.parse(row.response_json);
 
-    return Array.isArray(products) ? products : null;
+    return validateCachedProducts(products);
   } catch {
     return null;
   }
@@ -49,7 +50,9 @@ export async function saveCachedProducts(
   products: Product[],
   ttl: number = DEFAULT_CACHE_TTL
 ): Promise<void> {
-  if (!products.length || ttl <= 0) return;
+  const validatedProducts = validateCachedProducts(products);
+
+  if (!validatedProducts || ttl <= 0) return;
 
   const now = Date.now();
   const cacheKey = createCacheKey(query, provider);
@@ -74,7 +77,7 @@ export async function saveCachedProducts(
       cacheKey,
       normalizeQuery(query),
       provider,
-      JSON.stringify(products),
+      JSON.stringify(validatedProducts),
       now,
       now + ttl
     )

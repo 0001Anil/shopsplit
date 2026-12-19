@@ -1,16 +1,60 @@
-﻿import type { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { isIP } from "node:net";
+
+export function normalizeClientIp(
+  value: string | null
+): string {
+
+  if (!value) {
+    return "unknown";
+  }
+
+  const ip = value.trim().toLowerCase();
+
+  if (
+    !ip ||
+    ip.length > 45 ||
+    ip.includes(",") ||
+    ip.includes("%")
+  ) {
+    return "unknown";
+  }
+
+  const version = isIP(ip);
+
+  if (version === 4) {
+    return ip;
+  }
+
+  if (version === 6) {
+    try {
+      const normalized = new URL(
+        `http://[${ip}]/`
+      ).hostname.slice(1, -1);
+
+      return normalized;
+    } catch {
+      return "unknown";
+    }
+  }
+
+  return "unknown";
+}
 
 export async function getSearchClientId(
   request: NextRequest,
   secret: string
 ): Promise<string> {
+
   if (!secret || secret.length < 32) {
-    throw new Error("Search identity secret is not configured.");
+    throw new Error(
+      "Search identity secret is not configured."
+    );
   }
 
-  const ip =
-    request.headers.get("cf-connecting-ip")?.trim() ||
-    "unknown";
+  const ip = normalizeClientIp(
+    request.headers.get("cf-connecting-ip")
+  );
 
   const encoder = new TextEncoder();
 

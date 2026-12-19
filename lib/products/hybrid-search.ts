@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   Product,
   MarketplaceResult,
   SearchResponse
@@ -98,6 +98,7 @@ export async function searchHybridProducts(
     if (!requestLimit.allowed) {
       return {
         ...fallback(cleanQuery, "api_unavailable"),
+        rateLimited: true as const,
         message: "Too many searches. Please try again shortly.",
         retryAfter: requestLimit.retryAfter
       };

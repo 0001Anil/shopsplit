@@ -1,4 +1,4 @@
-﻿import type { ProductDetailsResponse } from "./types";
+import type { ProductDetailsResponse } from "./types";
 
 import { getSerpApiProductDetails } from "./providers/serpapi-details";
 
@@ -13,10 +13,7 @@ import {
   releaseSearchLock
 } from "./search-lock";
 
-import {
-  checkRateLimit,
-  SEARCH_LIMITS
-} from "./search-rate-limit";
+
 
 import { executeProtectedApiRequest } from "./api-protection";
 
@@ -56,18 +53,7 @@ export async function compareProduct(
   }
 
   try {
-    const limit = await checkRateLimit(
-      db,
-      `search:client:${clientId}`,
-      SEARCH_LIMITS.requestsPerMinute,
-      SEARCH_LIMITS.minuteMs
-    );
 
-    if (!limit.allowed) {
-      return unavailable(
-        "Too many requests. Please try again shortly."
-      );
-    }
 
     const cached = await getCachedProductDetails(
       db, token

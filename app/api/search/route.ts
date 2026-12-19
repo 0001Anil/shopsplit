@@ -1,54 +1,57 @@
+
 import { NextRequest, NextResponse } from "next/server";
+import { searchProducts } from "../../../lib/products/search";
 
 export async function GET(request: NextRequest) {
-  const query = request.nextUrl.searchParams.get("q")?.trim() || "";
+  const query =
+    request.nextUrl.searchParams.get("q")?.trim() || "";
 
   if (!query) {
     return NextResponse.json(
-      { error: "Please enter a product name." },
+      {
+        success: false,
+        error: "Please enter a product name.",
+      },
       { status: 400 }
     );
   }
 
-  const encodedQuery = encodeURIComponent(query);
+  if (query.length > 150) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Product name is too long.",
+      },
+      { status: 400 }
+    );
+  }
 
-  const products = [
-    {
-      id: 1,
-      store: "Amazon",
-      title: `${query} - Demo listing`,
-      price: 1299,
-      rating: 4.2,
-      image: null,
-     url: `https://www.amazon.in/s?k=${encodedQuery}&tag=shopsplit-21`,
-    },
-    {
-      id: 2,
-      store: "Flipkart",
-      title: `${query} - Demo listing`,
-      price: 999,
-      rating: 4.3,
-      image: null,
-      url: `https://www.flipkart.com/search?q=${encodedQuery}`,
-    },
-    {
-      id: 3,
-      store: "Myntra",
-      title: `${query} - Demo listing`,
-      price: 1199,
-      rating: 4.5,
-      image: null,
-      url: `https://www.myntra.com/${encodeURIComponent(
-        query.replace(/\s+/g, "-")
-      )}`,
-    },
-  ];
+  try {
+    const response = await searchProducts(query);
 
-  return NextResponse.json({
-    success: true,
-    query,
-    mode: "demo",
-    message: "Illustrative data only. Not live retailer prices.",
-    products,
-  });
+    const products = response.results.flatMap(
+      (result) => result.products
+    );
+
+    return NextResponse.json(
+      {
+        ...response,
+        products,
+      },
+      {
+        status: response.success ? 200 : 503,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  } catch {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Search is temporarily unavailable.",
+      },
+      { status: 500 }
+    );
+  }
 }

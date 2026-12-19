@@ -1,7 +1,11 @@
 
 "use client";
 
-import { FormEvent, useState, useEffect } from "react";
+import { FormEvent, useState, useEffect, useRef } from "react";
+import type {
+  MarketplaceResult,
+  SearchResponse,
+} from "../lib/products/types";
 const stores = [
   {
     name: "Amazon",
@@ -43,79 +47,137 @@ const categories = [
 export default function Home() {
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState("");
-const [user, setUser] = useState<{
-  id: string;
-  name: string;
-  email: string;
-} | null>(null);
+  const [searchResults, setSearchResults] =
+    useState<MarketplaceResult[]>([]);
 
-const [authLoading, setAuthLoading] = useState(true);
-const [profileOpen, setProfileOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
 
-const [loggingOut, setLoggingOut] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
-async function handleLogout() {
-  if (loggingOut) return;
+  const searchRequestId = useRef(0);
+  const [user, setUser] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
 
-  setLoggingOut(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [profileOpen, setProfileOpen] = useState(false);
 
-  try {
-    const response = await fetch("/api/logout", {
-      method: "POST",
-      credentials: "same-origin",
-    });
+  const [loggingOut, setLoggingOut] = useState(false);
 
-    if (!response.ok) {
-      throw new Error("Logout failed");
-    }
+  async function handleLogout() {
+    if (loggingOut) return;
 
-    setUser(null);
-    setProfileOpen(false);
-    window.location.href = "/";
-  } catch {
-    alert("Unable to log out. Please try again.");
-  } finally {
-    setLoggingOut(false);
-  }
-}
+    setLoggingOut(true);
 
-useEffect(() => {
-  async function checkSession() {
     try {
-      const response = await fetch("/api/me", {
-        method: "GET",
+      const response = await fetch("/api/logout", {
+        method: "POST",
         credentials: "same-origin",
-        cache: "no-store",
       });
 
-      const data = (await response.json()) as {
-        authenticated?: boolean;
-        user?: {
-          id: string;
-          name: string;
-          email: string;
-        };
-      };
-
-      if (response.ok && data.authenticated && data.user) {
-        setUser(data.user);
-      } else {
-        setUser(null);
+      if (!response.ok) {
+        throw new Error("Logout failed");
       }
-    } catch {
+
       setUser(null);
+      setProfileOpen(false);
+      window.location.href = "/";
+    } catch {
+      alert("Unable to log out. Please try again.");
     } finally {
-      setAuthLoading(false);
+      setLoggingOut(false);
     }
   }
 
-  checkSession();
-}, []);
+  useEffect(() => {
+    async function checkSession() {
+      try {
+        const response = await fetch("/api/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        const data = (await response.json()) as {
+          authenticated?: boolean;
+          user?: {
+            id: string;
+            name: string;
+            email: string;
+          };
+        };
+
+        if (response.ok && data.authenticated && data.user) {
+          setUser(data.user);
+        } else {
+          setUser(null);
+        }
+      } catch {
+        setUser(null);
+      } finally {
+        setAuthLoading(false);
+      }
+    }
+
+    checkSession();
+  }, []);
+
+  async function runSearch(value: string) {
+    const cleaned = value.trim();
+
+    if (!cleaned) return;
+
+    const requestId = ++searchRequestId.current;
+
+    setSearched(cleaned);
+    setSearchLoading(true);
+    setSearchError("");
+    setSearchResults([]);
+
+    try {
+      const response = await fetch(
+        `/api/search?q=${encodeURIComponent(cleaned)}`,
+        {
+          method: "GET",
+          cache: "no-store",
+        }
+      );
+
+      const data = (await response.json()) as SearchResponse & {
+        error?: string;
+      };
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.error || data.message || "Search failed."
+        );
+      }
+
+      if (requestId === searchRequestId.current) {
+        setSearchResults(data.results);
+      }
+    } catch (error) {
+      if (requestId === searchRequestId.current) {
+        setSearchError(
+          error instanceof Error
+            ? error.message
+            : "Unable to search. Please try again."
+        );
+      }
+    } finally {
+      if (requestId === searchRequestId.current) {
+        setSearchLoading(false);
+      }
+    }
+  }
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const cleaned = query.trim();
-    if (cleaned) setSearched(cleaned);
+    void runSearch(query);
   }
+
 
   return (
     <main className="shell">
@@ -151,137 +213,137 @@ useEffect(() => {
             🪙 SplitCoins
           </a>
 
-{!authLoading && (
-  user ? (
-    <div style={{ position: "relative" }}>
-      <button
-        type="button"
-        aria-expanded={profileOpen}
-        onClick={() => setProfileOpen(!profileOpen)}
-        style={{
-          background: "#f0e7fa",
-          color: "#8064ad",
-          border: "none",
-          borderRadius: "30px",
-          padding: "10px 16px",
-          fontWeight: 600,
-          cursor: "pointer",
-        }}
-      >
-        {user.name.charAt(0).toUpperCase()}
-        {" "}{user.name.split(" ")[0]}
-        {" \u25BE"}
-      </button>
+          {!authLoading && (
+            user ? (
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  aria-expanded={profileOpen}
+                  onClick={() => setProfileOpen(!profileOpen)}
+                  style={{
+                    background: "#f0e7fa",
+                    color: "#8064ad",
+                    border: "none",
+                    borderRadius: "30px",
+                    padding: "10px 16px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {user.name.charAt(0).toUpperCase()}
+                  {" "}{user.name.split(" ")[0]}
+                  {" \u25BE"}
+                </button>
 
-      {profileOpen && (
-        <div
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "48px",
-            width: "240px",
-            background: "#ffffff",
-            border: "1px solid #e8dff2",
-            borderRadius: "16px",
-            padding: "18px",
-            boxShadow: "0 8px 24px #00000015",
-            zIndex: 1000,
-            overflowWrap: "anywhere",
-          }}
-        >
-          <strong>Welcome, {user.name}!</strong>
+                {profileOpen && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      right: 0,
+                      top: "48px",
+                      width: "240px",
+                      background: "#ffffff",
+                      border: "1px solid #e8dff2",
+                      borderRadius: "16px",
+                      padding: "18px",
+                      boxShadow: "0 8px 24px #00000015",
+                      zIndex: 1000,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    <strong>Welcome, {user.name}!</strong>
 
-          <p style={{
-            fontSize: "12px",
-            color: "#71647e",
-            marginTop: "6px",
-          }}>
-            {user.email}
-          </p>
+                    <p style={{
+                      fontSize: "12px",
+                      color: "#71647e",
+                      marginTop: "6px",
+                    }}>
+                      {user.email}
+                    </p>
 
-          <hr style={{
-            border: "none",
-            borderTop: "1px solid #eee",
-            margin: "14px 0",
-          }} />
+                    <hr style={{
+                      border: "none",
+                      borderTop: "1px solid #eee",
+                      margin: "14px 0",
+                    }} />
 
-          <a
-  href="/profile"
-  style={{
-    display: "block",
-    color: "#8064ad",
-    textDecoration: "none",
-    fontWeight: 600,
-    padding: "8px 0",
-    cursor: "pointer",
-  }}
->
-  My Profile →
-</a>
-          <p>My Wallet - Coming soon</p>
-          <p>Wishlist - Coming soon</p>
-          <p>Settings - Coming soon</p>
+                    <a
+                      href="/profile"
+                      style={{
+                        display: "block",
+                        color: "#8064ad",
+                        textDecoration: "none",
+                        fontWeight: 600,
+                        padding: "8px 0",
+                        cursor: "pointer",
+                      }}
+                    >
+                      My Profile →
+                    </a>
+                    <p>My Wallet - Coming soon</p>
+                    <p>Wishlist - Coming soon</p>
+                    <p>Settings - Coming soon</p>
 
-<hr
-  style={{
-    border: "none",
-    borderTop: "1px solid #eee",
-    margin: "14px 0",
-  }}
-/>
+                    <hr
+                      style={{
+                        border: "none",
+                        borderTop: "1px solid #eee",
+                        margin: "14px 0",
+                      }}
+                    />
 
-<button
-  type="button"
-  onClick={handleLogout}
-  disabled={loggingOut}
-  style={{
-    width: "100%",
-    background: "#fff0f2",
-    color: "#b42318",
-    border: "none",
-    borderRadius: "10px",
-    padding: "12px",
-    fontWeight: 600,
-    cursor: loggingOut ? "wait" : "pointer",
-    opacity: loggingOut ? 0.6 : 1,
-  }}
->
-  {loggingOut ? "Logging out..." : "Logout"}
-</button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={loggingOut}
+                      style={{
+                        width: "100%",
+                        background: "#fff0f2",
+                        color: "#b42318",
+                        border: "none",
+                        borderRadius: "10px",
+                        padding: "12px",
+                        fontWeight: 600,
+                        cursor: loggingOut ? "wait" : "pointer",
+                        opacity: loggingOut ? 0.6 : 1,
+                      }}
+                    >
+                      {loggingOut ? "Logging out..." : "Logout"}
+                    </button>
 
-        </div>
-      )}
-    </div>
-  ) : (
-    <>
-      <a
-        href="/login"
-        style={{
-          color: "#8064ad",
-          fontWeight: 600,
-          textDecoration: "none",
-          padding: "9px 15px",
-        }}
-      >
-        Login
-      </a>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <a
+                  href="/login"
+                  style={{
+                    color: "#8064ad",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    padding: "9px 15px",
+                  }}
+                >
+                  Login
+                </a>
 
-      <a
-        href="/register"
-        style={{
-          background: "#9673ca",
-          color: "#ffffff",
-          borderRadius: "30px",
-          padding: "9px 18px",
-          fontWeight: 600,
-          textDecoration: "none",
-        }}
-      >
-        Sign Up
-      </a>
-    </>
-  )
-)}
+                <a
+                  href="/register"
+                  style={{
+                    background: "#9673ca",
+                    color: "#ffffff",
+                    borderRadius: "30px",
+                    padding: "9px 18px",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  Sign Up
+                </a>
+              </>
+            )
+          )}
 
           <span className="beta">INDIA · BETA</span>
         </div>
@@ -322,7 +384,7 @@ useEffect(() => {
               key={item}
               onClick={() => {
                 setQuery(item);
-                setSearched(item);
+                void runSearch(item);
               }}
             >
               {item}
@@ -425,6 +487,36 @@ useEffect(() => {
         </p>
       </section>
 
+      {searchLoading && (
+        <p
+          role="status"
+          style={{
+            textAlign: "center",
+            color: "#8064ad",
+            padding: "15px",
+            fontWeight: 600,
+          }}
+        >
+          Searching Amazon, Flipkart and Myntra...
+        </p>
+      )}
+
+      {searchError && (
+        <p
+          role="alert"
+          style={{
+            background: "#fff0f2",
+            color: "#b42318",
+            padding: "15px",
+            borderRadius: "12px",
+            textAlign: "center",
+            margin: "15px 0",
+          }}
+        >
+          {searchError}
+        </p>
+      )}
+
       <section className="results-heading">
         <div>
           <p className="eyebrow">YOUR SHOPPING SHORTLIST</p>
@@ -456,8 +548,8 @@ useEffect(() => {
                 {store.name === "Amazon"
                   ? "a"
                   : store.name === "Flipkart"
-                  ? "F"
-                  : "M"}
+                    ? "F"
+                    : "M"}
               </span>
 
               <div>
@@ -484,13 +576,30 @@ useEffect(() => {
                   : "Waiting for your search"}
               </h3>
 
-              <p>{store.note}</p>
 
-              {searched ? (
+              <p>
+                {searchLoading
+                  ? "Searching marketplace..."
+                  : searched
+                    ? searchResults.find(
+                      (result) => result.store === store.name
+                    )?.message || "Marketplace results unavailable."
+                    : store.note}
+              </p>
+
+
+              {searched &&
+                searchResults.find(
+                  (result) => result.store === store.name
+                )?.products[0]?.url ? (
                 <>
                   <a
                     className="store-button"
-                    href={store.url(searched)}
+                    href={
+                      searchResults.find(
+                        (result) => result.store === store.name
+                      )?.products[0]?.url
+                    }
                     target="_blank"
                     rel={
                       store.name === "Amazon"

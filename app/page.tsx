@@ -8,35 +8,6 @@ import type {
   MarketplaceResult,
   SearchResponse,
 } from "../lib/products/types";
-const stores = [
-  {
-    name: "Amazon",
-    subtitle: "Amazon India",
-    className: "amazon",
-    url: (q: string) =>
-      `https://www.amazon.in/s?k=${encodeURIComponent(q)}&tag=shopsplit-21`,
-    note: "Search products on Amazon India.",
-  },
-  {
-    name: "Flipkart",
-    subtitle: "Flipkart India",
-    className: "flipkart",
-    url: (q: string) =>
-      `https://www.flipkart.com/search?q=${encodeURIComponent(q)}`,
-    note: "Search products on Flipkart.",
-  },
-  {
-    name: "Myntra",
-    subtitle: "Myntra India",
-    className: "myntra",
-    url: (q: string) =>
-      `https://www.myntra.com/${encodeURIComponent(
-        q.trim().replace(/\s+/g, "-")
-      )}`,
-    note: "Search fashion and lifestyle products on Myntra.",
-  },
-];
-
 const categories = [
   "Sneakers",
   "Wireless headphones",
@@ -155,7 +126,7 @@ export default function Home() {
   async function runSearch(value: string) {
     const cleaned = value.trim();
 
-    if (!cleaned) return;
+    if (cleaned.length < 2 || searchLoading) return;
 
     const requestId = ++searchRequestId.current;
 
@@ -409,19 +380,19 @@ export default function Home() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search headphones, shoes, skincare..."
-            aria-label="Search for a product"
+            aria-label="Search for a product" minLength={2} maxLength={150} autoComplete="off"
           />
 
-          <button type="submit">
-            Compare prices <span aria-hidden="true">→</span>
+          <button type="submit" disabled={searchLoading || query.trim().length < 2}>
+            {searchLoading ? "Searching..." : "Compare prices"} <span aria-hidden="true">→</span>
           </button>
         </form>
 
         <div className="trending">
-          <span>Trending:</span>
-          {categories.slice(0, 3).map((item) => (
+          <span>Popular searches:</span>
+          {categories.map((item) => (
             <button
-              key={item}
+              key={item} disabled={searchLoading}
               onClick={() => {
                 setQuery(item);
                 void runSearch(item);
@@ -432,6 +403,84 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {searchLoading && (
+        <p
+          role="status"
+          style={{
+            textAlign: "center",
+            color: "#8064ad",
+            padding: "15px",
+            fontWeight: 600,
+          }}
+        >
+          Discovering products across shopping websites...
+        </p>
+      )}
+
+      {searchError && (
+        <p
+          role="alert"
+          style={{
+            background: "#fff0f2",
+            color: "#b42318",
+            padding: "15px",
+            borderRadius: "12px",
+            textAlign: "center",
+            margin: "15px 0",
+          }}
+        >
+          {searchError}
+        </p>
+      )}
+
+      {!searchLoading && !searchError && searched && (
+        <>
+          {searchMode === "live" && liveProducts.length > 0 ? (
+            <ProductGrid
+              key={searched}
+              products={liveProducts}
+              query={searched}
+              message={searchMessage}
+            />
+          ) : (
+            <section className="live-products">
+              <div className="product-results-heading">
+                <div>
+                  <p className="eyebrow">EXPLORE SHOPPING OPTIONS</p>
+                  <h2>Search results for &quot;{searched}&quot;</h2>
+                </div>
+              </div>
+
+              <p className="product-data-message">
+                {searchMessage || "Live products are currently unavailable."}
+              </p>
+
+              <div className="store-grid">
+                {fallbackLinks.map(link => (
+                  <article className="store-card" key={link.store}>
+                    <div className="store-body">
+                      <h3>{link.store}</h3>
+                      <p>Explore products directly on this shopping website.</p>
+
+                      <a
+                        className="store-button"
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Search on {link.store} &rarr;
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+
 
       {/* SplitCoins Rewards Banner */}
 
@@ -521,82 +570,6 @@ export default function Home() {
           SplitCoins is an upcoming engagement rewards programme. Rewards will not be linked to purchases or retailer link clicks.
         </p>
       </section>
-
-      {searchLoading && (
-        <p
-          role="status"
-          style={{
-            textAlign: "center",
-            color: "#8064ad",
-            padding: "15px",
-            fontWeight: 600,
-          }}
-        >
-          Discovering products across shopping websites...
-        </p>
-      )}
-
-      {searchError && (
-        <p
-          role="alert"
-          style={{
-            background: "#fff0f2",
-            color: "#b42318",
-            padding: "15px",
-            borderRadius: "12px",
-            textAlign: "center",
-            margin: "15px 0",
-          }}
-        >
-          {searchError}
-        </p>
-      )}
-
-      {!searchLoading && !searchError && searched && (
-        <>
-          {searchMode === "live" && liveProducts.length > 0 ? (
-            <ProductGrid
-              key={searched}
-              products={liveProducts}
-              query={searched}
-              message={searchMessage}
-            />
-          ) : (
-            <section className="live-products">
-              <div className="product-results-heading">
-                <div>
-                  <p className="eyebrow">EXPLORE SHOPPING OPTIONS</p>
-                  <h2>Search results for &quot;{searched}&quot;</h2>
-                </div>
-              </div>
-
-              <p className="product-data-message">
-                {searchMessage || "Live products are currently unavailable."}
-              </p>
-
-              <div className="store-grid">
-                {fallbackLinks.map(link => (
-                  <article className="store-card" key={link.store}>
-                    <div className="store-body">
-                      <h3>{link.store}</h3>
-                      <p>Explore products directly on this shopping website.</p>
-
-                      <a
-                        className="store-button"
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Search on {link.store} &rarr;
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
-      )}
 
       <aside className="notice">
         <span className="notice-icon">💡</span>

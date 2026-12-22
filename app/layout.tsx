@@ -9,8 +9,8 @@ export const metadata: Metadata = {
       type: "image/svg+xml",
     },
   },
-  title: "ShopSplit | Compare before you buy",
-  description: "Search once and compare shopping options across Amazon, Flipkart and Myntra.",
+  title: "ShopSplit | Compare Prices and Shop Smarter in India",
+  description: "Discover products, compare prices across multiple online retailers in India, and make smarter shopping decisions with ShopSplit.",
   other: {
     "mitgo-verification": "92cd9762-6170-449a-814f-831b8ec68195",
   },

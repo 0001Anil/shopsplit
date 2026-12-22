@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { startGoogleLogin } from "../../lib/supabase/google-login";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,14 +14,51 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const authError = url.searchParams.get("error");
+
+    if (authError === "google_auth_failed") {
+      setError("Google sign-in was unsuccessful. Please try again.");
+    } else if (authError === "account_sync_failed") {
+      setError("Unable to prepare your account. Please try again.");
+    } else {
+      return;
+    }
+
+    url.searchParams.delete("error");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash
+    );
+  }, []);
   const [success, setSuccess] = useState(false);
+
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleLogin() {
+    if (loading || googleLoading || success) return;
+
+    setError("");
+    setGoogleLoading(true);
+
+    try {
+      await startGoogleLogin();
+    } catch {
+      setError("Unable to connect to Google. Please try again.");
+      setGoogleLoading(false);
+    }
+  }
+
 
   async function handleSubmit(
     e: React.FormEvent<HTMLFormElement>
   ) {
     e.preventDefault();
 
-    if (loading || success) return;
+    if (loading || googleLoading || success) return;
 
     setError("");
     setLoading(true);
@@ -201,9 +239,7 @@ export default function LoginPage() {
 
         <button
           type="button"
-          className="google-button"
-          disabled
-          title="Google login will be available soon"
+          className="google-button" onClick={handleGoogleLogin} disabled={loading || googleLoading || success}
         >
           <svg width="21" height="21" viewBox="0 0 48 48">
             <path
@@ -224,12 +260,10 @@ export default function LoginPage() {
             />
           </svg>
 
-          Continue with Google
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
         </button>
 
-        <p className="google-note">
-          Google login coming soon
-        </p>
+
 
         <p className="register-link">
           Don't have an account?{" "}

@@ -640,19 +640,36 @@ export default function Home() {
           with confidence.
         </div>
 
-        <p
-          style={{
-            fontSize: "12px",
+
+      <div style={{
+          display: "flex",
+          justifyContent: "center",
+          flexWrap: "wrap",
+          gap: "20px",
+          marginTop: "16px",
+          fontSize: "13px"
+        }}>
+          <a href="/privacy" style={{
             color: "inherit",
-            textAlign: "center",
-            marginTop: "10px",
-            lineHeight: 1.6,
-          }}
-        >
-          As an Amazon Associate I earn from qualifying
-          purchases.
-        </p>
-      </footer>
+            textDecoration: "none"
+          }}>
+            Privacy Policy
+          </a>
+
+          <a href="/terms" style={{
+            color: "inherit",
+            textDecoration: "none"
+          }}>
+            Terms of Service
+          </a>
+        </div>
+        <p style={{ textAlign: "center", fontSize: "13px", marginTop: "12px" }}>
+    Contact us:{" "}
+    <a href="mailto:support@shopsplit.in" style={{ color: "inherit" }}>
+      support@shopsplit.in
+    </a>
+  </p>
+</footer>
     </main>
   );
 }

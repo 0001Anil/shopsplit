@@ -3,6 +3,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { startGoogleLogin } from "../../lib/supabase/google-login";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -14,8 +15,26 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
 
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleLogin() {
+    if (loading || googleLoading || success) return;
+
+    setMessage("");
+    setGoogleLoading(true);
+
+    try {
+      await startGoogleLogin();
+    } catch {
+      setMessage("Unable to connect to Google. Please try again.");
+      setGoogleLoading(false);
+    }
+  }
+
+
   async function handleRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading || googleLoading || success) return;
     setMessage("");
     setSuccess(false);
 
@@ -175,12 +194,11 @@ export default function RegisterPage() {
 
         <button
           type="button"
-          className="google-button"
-          disabled
+          className="google-button" onClick={handleGoogleLogin} disabled={loading || googleLoading || success}
         >
           <span className="google-icon">G</span>
-          Continue with Google
-          <small>Coming soon</small>
+          {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+
         </button>
 
         <p className="login-text">

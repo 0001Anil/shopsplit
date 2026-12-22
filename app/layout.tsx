@@ -3,6 +3,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: {
+    icon: {
+      url: "/shopsplit-logo.svg",
+      type: "image/svg+xml",
+    },
+  },
   title: "ShopSplit | Compare before you buy",
   description: "Search once and compare shopping options across Amazon, Flipkart and Myntra.",
   other: {

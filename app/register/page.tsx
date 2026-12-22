@@ -185,7 +185,7 @@ export default function RegisterPage() {
 
         <p className="login-text">
           Already have an account?{" "}
-          <span>Login coming soon</span>
+          <Link href="/login" style={{ color: "#9575cd", fontWeight: 600, textDecoration: "none" }}>Login</Link>
         </p>
 
         <Link href="/" className="back-home">

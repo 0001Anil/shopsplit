@@ -223,7 +223,7 @@ export default function Home() {
     <main className="shell">
       <nav className="nav">
         <a className="brand" href="#" aria-label="ShopSplit home">
-          <span className="brand-mark">✿</span>
+          <span className="brand-mark"><img src="/shopsplit-logo.svg" alt="" width={54} height={54} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} /></span>
           <span>
             ShopSplit<span className="dot">.</span>
             <small>Your smarter shopping buddy</small>

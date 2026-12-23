@@ -1,0 +1,14 @@
+{
+  "name": "shopsplit-observation-test",
+  "main": "observation-worker.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shopsplit-observation-test-db",
+      "database_id": "00000000-0000-4000-8000-000000000050"
+    }
+  ]
+}

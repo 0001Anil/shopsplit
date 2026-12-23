@@ -1683,3 +1683,686 @@ footer { border-top:1px solid var(--line); padding-top:17px; text-align:center; 
     transition: none;
   }
 }
+
+/* Phase 50: Price Tracking */
+
+.price-track-control {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0;
+  min-width: 0;
+}
+
+.price-track-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 1px solid #d9c9ef;
+  border-radius: 12px;
+  background: #f7f2ff;
+  color: #7953a9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.price-track-button:hover:not(:disabled) {
+  background: #ede3ff;
+}
+
+.price-track-button:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.price-track-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e5daf4;
+  border-radius: 12px;
+  background: #fcfaff;
+}
+
+.price-track-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #55446d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.price-track-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #d9c9ef;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #332344;
+  font-size: 14px;
+}
+
+.price-track-save {
+  width: 100%;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 9px;
+  background: #8058b5;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-track-save:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.price-track-form small,
+.price-track-message {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6e5b84;
+  overflow-wrap: anywhere;
+}
+
+.price-track-control a {
+  font-size: 12px;
+  color: #7953a9;
+  text-decoration: underline;
+}
+
+.price-track-control button:focus-visible,
+.price-track-control input:focus-visible {
+  outline: 2px solid #8058b5;
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .price-track-button {
+    font-size: 12px;
+    padding: 9px 5px;
+  }
+
+  .price-track-form {
+    padding: 8px;
+  }
+}
+
+/* Phase 50: Personal Price Watchlist */
+
+.price-watchlist-page {
+  min-height: 100vh;
+  padding: 24px clamp(16px, 5vw, 80px);
+  background: #faf8ff;
+  color: #30243f;
+}
+
+.price-watchlist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.price-watchlist-header a {
+  color: #7953a9;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.price-watchlist-hero {
+  padding: clamp(24px, 5vw, 48px);
+  margin: 20px 0 28px;
+  border: 1px solid #e5daf4;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #eee5ff, #fce8f0);
+}
+
+.price-watchlist-hero h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 10px 0;
+  letter-spacing: -1px;
+}
+
+.price-watchlist-hero p {
+  color: #6e5b84;
+  line-height: 1.6;
+}
+
+.price-watchlist-hero a,
+.price-watchlist-empty a {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: #8058b5;
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.price-watchlist-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.price-watchlist-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid #e5daf4;
+  border-radius: 18px;
+  background: white;
+}
+
+.price-watchlist-stats strong {
+  font-size: 32px;
+  color: #7953a9;
+}
+
+.price-watchlist-stats span {
+  color: #756681;
+  font-size: 14px;
+}
+
+.price-watchlist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.price-watch-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5daf4;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 6px 20px rgba(72, 46, 110, 0.05);
+}
+
+.price-watch-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 210px;
+  padding: 16px;
+  background: #ffffff;
+}
+
+.price-watch-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.price-watch-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.price-watch-content > span {
+  font-size: 13px;
+  color: #756681;
+}
+
+.price-watch-content h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.watch-status {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.watch-status.active {
+  background: #e5f7ed;
+  color: #28754d;
+}
+
+.watch-status.paused {
+  background: #fff1d9;
+  color: #91611c;
+}
+
+.price-watch-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.price-watch-values > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f2ff;
+}
+
+.price-watch-values small {
+  font-size: 11px;
+  color: #756681;
+}
+
+.price-watch-values strong {
+  font-size: 20px;
+  color: #7953a9;
+}
+
+.price-watch-content label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.price-watch-content input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d9c9ef;
+  border-radius: 10px;
+  background: white;
+  color: #30243f;
+}
+
+.price-watch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.price-watch-actions button {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d9c9ef;
+  border-radius: 10px;
+  background: #f7f2ff;
+  color: #7953a9;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-watch-actions button:first-child {
+  background: #8058b5;
+  color: white;
+}
+
+.price-watch-actions button:last-child {
+  background: #fff5f5;
+  border-color: #f3d2d2;
+  color: #b04444;
+}
+
+.price-watch-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.price-watch-content > a {
+  color: #7953a9;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.price-watchlist-empty {
+  padding: 48px 20px;
+  border: 1px dashed #d9c9ef;
+  border-radius: 20px;
+  background: white;
+  text-align: center;
+}
+
+.price-watchlist-notice {
+  margin-top: 32px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #f0eaf8;
+  color: #6e5b84;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.price-watchlist-page [role="alert"] {
+  color: #b04444;
+  padding: 12px 0;
+}
+
+.price-watchlist-page button:focus-visible,
+.price-watchlist-page input:focus-visible,
+.price-watchlist-page a:focus-visible {
+  outline: 2px solid #8058b5;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .price-watchlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .price-watchlist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-watchlist-stats {
+    gap: 8px;
+  }
+
+  .price-watchlist-stats > div {
+    padding: 12px;
+  }
+
+  .price-watchlist-stats strong {
+    font-size: 24px;
+  }
+
+  .price-watchlist-stats span {
+    font-size: 11px;
+  }
+
+  .price-watch-content {
+    padding: 16px;
+  }
+}
+
+
+/* Phase 50: Historical Price Charts */
+
+.price-history-expandable {
+  margin: 16px;
+  min-width: 0;
+  border-top: 1px solid #e8e2ef;
+  padding-top: 12px;
+}
+
+.price-history-expandable > summary {
+  cursor: pointer;
+  color: #7652a5;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 12px;
+  background: #f5effc;
+  border-radius: 10px;
+}
+
+.price-history-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e8e2ef;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #40364e;
+  min-width: 0;
+}
+
+.price-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.price-history-header h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.price-history-periods {
+  display: flex;
+  gap: 4px;
+  background: #f5effc;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.price-history-periods button {
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: transparent;
+  color: #7652a5;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-history-periods button[aria-pressed="true"] {
+  background: #7652a5;
+  color: white;
+}
+
+.price-history-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.price-history-stats > div {
+  background: #f8f5fc;
+  border-radius: 8px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.price-history-stats small {
+  display: block;
+  font-size: 10px;
+  color: #746a80;
+}
+
+.price-history-stats strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+.price-history-panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.price-history-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.price-history-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: #9274ce;
+}
+
+.price-history-legend span:last-child::before {
+  background: #269b65;
+}
+
+.price-history-note,
+.price-history-empty p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #746a80;
+}
+
+.price-history-empty {
+  padding: 24px 10px;
+  text-align: center;
+  background: #faf7fd;
+  border-radius: 10px;
+}
+
+.price-history-panel details {
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.price-history-panel details summary {
+  cursor: pointer;
+  color: #7652a5;
+}
+
+.price-history-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 11px;
+}
+
+.price-history-panel th,
+.price-history-panel td {
+  text-align: left;
+  padding: 8px 4px;
+  border-bottom: 1px solid #eee8f4;
+}
+
+.price-history-panel button:focus-visible,
+.price-history-expandable summary:focus-visible {
+  outline: 2px solid #7652a5;
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .price-history-expandable {
+    margin: 10px;
+  }
+
+  .price-history-panel {
+    padding: 8px;
+  }
+
+  .price-history-stats strong {
+    font-size: 12px;
+  }
+}
+
+/* Phase 50 - Notification Preferences */
+
+.price-notification-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin: 14px 0;
+  background: #f8f7ff;
+  border: 1px solid #e8e2fa;
+  border-radius: 14px;
+  color: #30264a;
+}
+
+.price-notification-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.price-notification-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.price-notification-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.price-notification-copy small,
+.price-notification-notice {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b647c;
+}
+
+.price-notification-panel .price-notification-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #9ca3af;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.price-notification-panel .price-notification-switch.enabled {
+  background: #16a34a;
+}
+
+.price-notification-switch span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform 180ms ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.price-notification-switch.enabled span {
+  transform: translateX(18px);
+}
+
+.price-notification-switch:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.price-notification-switch:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 3px;
+}
+
+.price-notification-status {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-notification-switch,
+  .price-notification-switch span {
+    transition: none;
+  }
+}

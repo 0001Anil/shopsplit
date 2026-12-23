@@ -358,6 +358,18 @@ export default function Home() {
 >
   My Wishlist &rarr;
 </a>
+<a href="/price-tracking"
+  style={{
+    display: "block",
+    color: "#8064ad",
+    textDecoration: "none",
+    fontWeight: 600,
+    padding: "8px 0",
+    cursor: "pointer",
+  }}
+>
+  My Price Watchlist &rarr;
+</a>
                     <a
   href="/search-history"
   style={{

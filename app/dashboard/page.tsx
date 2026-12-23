@@ -193,6 +193,19 @@ export default function DashboardPage() {
             </Link>
 
             <Link
+              href="/price-tracking"
+              className="dashboard-shortcut"
+            >
+              <span aria-hidden="true">&#8595;</span>
+              <div>
+                <strong>Price Watchlist</strong>
+                <p>Manage tracked products and target prices.</p>
+              </div>
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
+
+
+            <Link
               href="/search-history"
               className="dashboard-shortcut"
             >

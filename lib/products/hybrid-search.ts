@@ -5,6 +5,7 @@ import type {
 } from "./types";
 
 import { searchSerpApi } from "./providers/serpapi";
+import { recordPriceObservations } from "../price-tracking/observations";
 import { getCachedProducts, saveCachedProducts, normalizeQuery } from "./cache";
 import { createFallbackResponse, getFallbackLinks, type FallbackReason } from "./fallback";
 import { checkRateLimit, SEARCH_LIMITS } from "./search-rate-limit";
@@ -176,6 +177,12 @@ export async function searchHybridProducts(
         );
       } catch {
         // Return fetched results even if caching fails.
+      }
+
+      try {
+        await recordPriceObservations(db, result.data);
+      } catch {
+        console.warn("Price observation recording failed.");
       }
 
       return liveResponse(

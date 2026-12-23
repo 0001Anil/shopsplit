@@ -1,3 +1,4 @@
+import { isPriceTrackingEnabled } from "./feature-config";
 import type { getCachedProducts } from "../products/cache";
 
 import { recoverPriceAlerts } from "./recovery";
@@ -8,6 +9,7 @@ type Database = Parameters<typeof getCachedProducts>[0];
 
 export type ScheduledDeliveryEnv = {
   DB: Database;
+  PRICE_TRACKING_ENABLED?: string;
   PRICE_ALERT_EMAIL_ENABLED?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
@@ -19,7 +21,10 @@ export async function runScheduledPriceAlerts(
   env: ScheduledDeliveryEnv
 ): Promise<void> {
 
-  if (env.PRICE_ALERT_EMAIL_ENABLED !== "true") {
+  if (
+    !isPriceTrackingEnabled(env.PRICE_TRACKING_ENABLED) ||
+    env.PRICE_ALERT_EMAIL_ENABLED !== "true"
+  ) {
     return;
   }
 

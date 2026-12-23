@@ -1,4 +1,5 @@
 "use client";
+import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,6 +55,7 @@ function isDashboardData(value: unknown): value is DashboardData {
 }
 
 export default function DashboardPage() {
+  const priceTracking = usePriceTrackingAvailability();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loginRequired, setLoginRequired] = useState(false);
@@ -192,7 +194,7 @@ export default function DashboardPage() {
               <span aria-hidden="true">&rarr;</span>
             </Link>
 
-            <Link
+            {priceTracking.enabled && (<Link
               href="/price-tracking"
               className="dashboard-shortcut"
             >
@@ -202,7 +204,7 @@ export default function DashboardPage() {
                 <p>Manage tracked products and target prices.</p>
               </div>
               <span aria-hidden="true">&rarr;</span>
-            </Link>
+            </Link>)}
 
 
             <Link

@@ -36,6 +36,7 @@
                                ]
                  },
     "vars":  {
-                 "PRICE_ALERT_EMAIL_ENABLED":  "false"
+                 "PRICE_TRACKING_ENABLED": "false",
+    "PRICE_ALERT_EMAIL_ENABLED": "false"
              }
 }

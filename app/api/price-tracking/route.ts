@@ -1,3 +1,4 @@
+import { priceTrackingAvailable } from "../../../lib/price-tracking/server-config";
 import { NextResponse } from "next/server";
 import {
   requireUser,
@@ -85,6 +86,14 @@ async function readBody(request: Request) {
 
 export async function GET() {
   try {
+    if (!(await priceTrackingAvailable())) {
+      return reply({
+        success: false,
+        code: "PRICE_TRACKING_DISABLED",
+        message: "Price tracking is coming soon."
+      }, 503);
+    }
+
     const auth = await requireUser();
 
     if (!auth) {
@@ -119,6 +128,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    if (!(await priceTrackingAvailable())) {
+      return reply({
+        success: false,
+        code: "PRICE_TRACKING_DISABLED",
+        message: "Price tracking is coming soon."
+      }, 503);
+    }
+
     if (!isSameOrigin(request)) {
       return reply({
         success: false,
@@ -232,6 +249,14 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    if (!(await priceTrackingAvailable())) {
+      return reply({
+        success: false,
+        code: "PRICE_TRACKING_DISABLED",
+        message: "Price tracking is coming soon."
+      }, 503);
+    }
+
     if (!isSameOrigin(request)) {
       return reply({ success: false, message: "Invalid origin." }, 403);
     }
@@ -382,6 +407,14 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    if (!(await priceTrackingAvailable())) {
+      return reply({
+        success: false,
+        code: "PRICE_TRACKING_DISABLED",
+        message: "Price tracking is coming soon."
+      }, 503);
+    }
+
     if (!isSameOrigin(request)) {
       return reply({ success: false, message: "Invalid origin." }, 403);
     }

@@ -1,3 +1,4 @@
+import { priceTrackingAvailable } from "../price-tracking/server-config";
 import type {
   Product,
   MarketplaceResult,
@@ -180,7 +181,9 @@ export async function searchHybridProducts(
       }
 
       try {
-        await recordPriceObservations(db, result.data);
+        if (await priceTrackingAvailable()) {
+          await recordPriceObservations(db, result.data);
+        }
       } catch {
         console.warn("Price observation recording failed.");
       }

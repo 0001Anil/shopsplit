@@ -1,4 +1,5 @@
 "use client";
+import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -70,6 +71,48 @@ function money(value: number) {
 }
 
 export default function PriceTrackingPage() {
+  const availability = usePriceTrackingAvailability();
+
+  if (availability.loading) {
+    return (
+      <main className="price-watchlist-page">
+        <section className="price-watchlist-empty">
+          <p role="status">Loading...</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!availability.enabled) {
+    return (
+      <main className="price-watchlist-page">
+        <section className="price-watchlist-hero">
+          <p>SMARTER SHOPPING</p>
+          <h1>Price Tracking</h1>
+          <p>Coming soon to ShopSplit.</p>
+        </section>
+
+        <section className="price-watchlist-empty">
+          <h2>Never miss a better price</h2>
+          <p>
+            We are preparing a smarter way to save products,
+            set target prices and view price history.
+          </p>
+          <p>
+            Price tracking is not available yet.
+            You can continue comparing products and
+            saving your favourites to your wishlist.
+          </p>
+          <Link href="/">Continue shopping</Link>
+        </section>
+      </main>
+    );
+  }
+
+  return <PriceTrackingContent />;
+}
+
+function PriceTrackingContent() {
   const [items, setItems] = useState<Watch[]>([]);
   const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);

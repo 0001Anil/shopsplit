@@ -1,6 +1,7 @@
 "use client";
 
 import TrackPriceButton from "./TrackPriceButton";
+import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 import { usePriceWatches } from "../../lib/price-tracking/use-price-watches";
 import WishlistButton from "./WishlistButton";
 import { useWishlist } from "../../lib/wishlist/use-wishlist";
@@ -136,7 +137,8 @@ export default function ProductGrid({
   }
 
   const wishlist = useWishlist();
-  const priceWatches = usePriceWatches();
+  const priceTracking = usePriceTrackingAvailability();
+  const priceWatches = usePriceWatches(priceTracking.enabled);
 
   const retailers = Array.from(
     new Set(products.map(product => product.store))
@@ -227,14 +229,14 @@ export default function ProductGrid({
               className="live-product-card"
               key={`${product.store}-${product.id}-${index}`}
             >
-              <TrackPriceButton
+              {priceTracking.enabled && (<TrackPriceButton
                 product={product}
                 query={query}
                 tracked={priceWatches.isTracked(product)}
                 statusLoading={priceWatches.loading}
                 paused={priceWatches.getWatch(product)?.active === 0}
                 onTracked={() => priceWatches.refresh()}
-              />
+              />)}
               <WishlistButton
                 product={product}
                 saved={wishlist.isSaved(product)}

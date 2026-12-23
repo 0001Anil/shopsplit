@@ -1,5 +1,6 @@
 
 "use client";
+import { usePriceTrackingAvailability } from "../lib/price-tracking/use-availability";
 import RecentSearches from "./components/RecentSearches";
 import ProductGrid from "./components/ProductGrid";
 
@@ -19,6 +20,7 @@ const categories = [
 ];
 
 export default function Home() {
+  const priceTracking = usePriceTrackingAvailability();
   const [query, setQuery] = useState("");
   const [historyRevision, setHistoryRevision] = useState(0);
   const [searched, setSearched] = useState("");
@@ -358,7 +360,7 @@ export default function Home() {
 >
   My Wishlist &rarr;
 </a>
-<a href="/price-tracking"
+{priceTracking.enabled && (<a href="/price-tracking"
   style={{
     display: "block",
     color: "#8064ad",
@@ -369,7 +371,7 @@ export default function Home() {
   }}
 >
   My Price Watchlist &rarr;
-</a>
+</a>)}
                     <a
   href="/search-history"
   style={{

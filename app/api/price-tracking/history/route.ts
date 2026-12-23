@@ -1,3 +1,4 @@
+import { priceTrackingAvailable } from "../../../../lib/price-tracking/server-config";
 import { NextResponse } from "next/server";
 import { requireUser } from "../../../../lib/auth/require-user";
 import { validWatchId } from "../../../../lib/price-tracking/validation";
@@ -16,6 +17,14 @@ function reply(body: object, status = 200) {
 
 export async function GET(request: Request) {
   try {
+    if (!(await priceTrackingAvailable())) {
+      return reply({
+        success: false,
+        code: "PRICE_TRACKING_DISABLED",
+        message: "Price tracking is coming soon."
+      }, 503);
+    }
+
     const auth = await requireUser();
 
     if (!auth) {

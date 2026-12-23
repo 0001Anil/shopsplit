@@ -33,13 +33,19 @@ function isPriceWatch(value: unknown): value is PriceWatch {
   );
 }
 
-export function usePriceWatches() {
+export function usePriceWatches(enabled = true) {
   const [items, setItems] = useState<PriceWatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (!enabled) {
+      setItems([]);
+      setAuthenticated(false);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -97,7 +103,7 @@ export function usePriceWatches() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     const controller = new AbortController();

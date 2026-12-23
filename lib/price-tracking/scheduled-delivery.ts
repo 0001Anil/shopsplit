@@ -10,6 +10,7 @@ type Database = Parameters<typeof getCachedProducts>[0];
 export type ScheduledDeliveryEnv = {
   DB: Database;
   PRICE_TRACKING_ENABLED?: string;
+  PRICE_HISTORY_ENABLED?: string;
   PRICE_ALERT_EMAIL_ENABLED?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
@@ -23,6 +24,7 @@ export async function runScheduledPriceAlerts(
 
   if (
     !isPriceTrackingEnabled(env.PRICE_TRACKING_ENABLED) ||
+    !isPriceTrackingEnabled(env.PRICE_HISTORY_ENABLED) ||
     env.PRICE_ALERT_EMAIL_ENABLED !== "true"
   ) {
     return;

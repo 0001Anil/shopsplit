@@ -194,7 +194,7 @@ export default function DashboardPage() {
               <span aria-hidden="true">&rarr;</span>
             </Link>
 
-            {priceTracking.enabled && (<Link
+            {(<Link
               href="/price-tracking"
               className="dashboard-shortcut"
             >

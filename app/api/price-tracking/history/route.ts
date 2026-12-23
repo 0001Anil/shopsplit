@@ -1,4 +1,4 @@
-import { priceTrackingAvailable } from "../../../../lib/price-tracking/server-config";
+import { priceHistoryAvailable } from "../../../../lib/price-tracking/server-config";
 import { NextResponse } from "next/server";
 import { requireUser } from "../../../../lib/auth/require-user";
 import { validWatchId } from "../../../../lib/price-tracking/validation";
@@ -17,11 +17,11 @@ function reply(body: object, status = 200) {
 
 export async function GET(request: Request) {
   try {
-    if (!(await priceTrackingAvailable())) {
+    if (!(await priceHistoryAvailable())) {
       return reply({
         success: false,
-        code: "PRICE_TRACKING_DISABLED",
-        message: "Price tracking is coming soon."
+        code: "PRICE_HISTORY_DISABLED",
+        message: "Price history is coming soon."
       }, 503);
     }
 

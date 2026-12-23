@@ -83,36 +83,22 @@ export default function PriceTrackingPage() {
     );
   }
 
-  if (!availability.enabled) {
-    return (
-      <main className="price-watchlist-page">
-        <section className="price-watchlist-hero">
-          <p>SMARTER SHOPPING</p>
-          <h1>Price Tracking</h1>
-          <p>Coming soon to ShopSplit.</p>
-        </section>
-
-        <section className="price-watchlist-empty">
-          <h2>Never miss a better price</h2>
-          <p>
-            We are preparing a smarter way to save products,
-            set target prices and view price history.
-          </p>
-          <p>
-            Price tracking is not available yet.
-            You can continue comparing products and
-            saving your favourites to your wishlist.
-          </p>
-          <Link href="/">Continue shopping</Link>
-        </section>
-      </main>
-    );
-  }
-
-  return <PriceTrackingContent />;
+  return <PriceTrackingContent
+    trackingEnabled={availability.enabled}
+    historyEnabled={availability.historyEnabled}
+    alertsEnabled={availability.alertsEnabled}
+  />;
 }
 
-function PriceTrackingContent() {
+function PriceTrackingContent({
+  trackingEnabled,
+  historyEnabled,
+  alertsEnabled
+}: {
+  trackingEnabled: boolean;
+  historyEnabled: boolean;
+  alertsEnabled: boolean;
+}) {
   const [items, setItems] = useState<Watch[]>([]);
   const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
@@ -278,8 +264,8 @@ function PriceTrackingContent() {
 
       <section className="price-watchlist-hero">
         <p>SMARTER SHOPPING</p>
-        <h1>My Price Watchlist</h1>
-        <p>Save your favourite products and set target prices.</p>
+        <h1>My Price Watchlist{!historyEnabled && " - Beta"}</h1>
+        <p>{trackingEnabled ? "Save your favourite products and set target prices." : "New tracking is temporarily unavailable. You can still manage or remove existing saved products."}</p>
         <Link href="/">Discover products</Link>
       </section>
 
@@ -375,7 +361,7 @@ function PriceTrackingContent() {
                         min="0.01"
                         max="100000000"
                         step="0.01"
-                        disabled={busy}
+                        disabled={busy || !trackingEnabled}
                         value={targets[item.id] ?? ""}
                         onChange={event => {
                           const value = event.target.value;
@@ -387,7 +373,8 @@ function PriceTrackingContent() {
                       />
                     </label>
 
-                    <section className="price-notification-panel">
+                    {alertsEnabled || item.notifications_enabled === 1 ? (
+                      <section className="price-notification-panel">
                       <div className="price-notification-row">
                         <div className="price-notification-copy">
                           <strong>Email price alerts</strong>
@@ -406,7 +393,7 @@ function PriceTrackingContent() {
                               ? "enabled"
                               : ""
                           }`}
-                          disabled={busy}
+                          disabled={busy || (!alertsEnabled && item.notifications_enabled === 0)}
                           onClick={() => void mutate(
                             item.id,
                             "PATCH",
@@ -433,17 +420,26 @@ function PriceTrackingContent() {
                         depend on fresh shopping searches.
                       </small>
                     </section>
+                    ) : (
+                      <section className="price-notification-panel">
+                        <strong>Email price alerts</strong>
+                        <p>Coming soon</p>
+                        <small>
+                          Email notifications are not available during Beta.
+                        </small>
+                      </section>
+                    )}
 
                     <div className="price-watch-actions">
                       <button
-                        disabled={busy}
+                        disabled={busy || !trackingEnabled}
                         onClick={() => saveTarget(item)}
                       >
                         Save target
                       </button>
 
                       <button
-                        disabled={busy}
+                        disabled={busy || (!trackingEnabled && item.active === 0)}
                         onClick={() => void mutate(
                           item.id,
                           "PATCH",
@@ -477,7 +473,8 @@ function PriceTrackingContent() {
                       </a>
                     )}
                   </div>
-                <details className="price-history-expandable" onToggle={event => {
+                {historyEnabled ? (
+                  <details className="price-history-expandable" onToggle={event => {
                     const open = event.currentTarget.open;
                     setExpandedHistory(previous => ({
                       ...previous,
@@ -490,6 +487,12 @@ function PriceTrackingContent() {
                       targetPrice={item.target_price}
                     />}
                   </details>
+                ) : (
+                  <section className="price-history-expandable">
+                    <strong>Price History</strong>
+                    <p>Coming soon</p>
+                  </section>
+                )}
                 </article>
               );
             })}
@@ -498,9 +501,10 @@ function PriceTrackingContent() {
       )}
 
       <footer className="price-watchlist-notice">
-        Initial prices and price history reflect recorded observations,
-        not guaranteed current prices. Prices are updated when eligible
-        fresh shopping searches occur. Email delivery is coming soon.
+        {historyEnabled
+          ? "Recorded prices may differ from current retailer prices. Updates depend on eligible fresh shopping searches."
+          : "Beta: Save products and set target prices. Automatic price monitoring and price history are not available yet. Initial prices are not guaranteed current prices."}
+        {!alertsEnabled && " Email alerts are coming soon."}
       </footer>
     </main>
   );

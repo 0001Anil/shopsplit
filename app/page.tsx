@@ -360,7 +360,7 @@ export default function Home() {
 >
   My Wishlist &rarr;
 </a>
-{priceTracking.enabled && (<a href="/price-tracking"
+{(<a href="/price-tracking"
   style={{
     display: "block",
     color: "#8064ad",

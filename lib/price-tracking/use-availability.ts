@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 export function usePriceTrackingAvailability() {
   const [enabled, setEnabled] = useState(false);
+  const [historyEnabled, setHistoryEnabled] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,6 +30,18 @@ export function usePriceTrackingAvailability() {
           "priceTracking" in data
         ) {
           setEnabled(data.priceTracking === true);
+          setHistoryEnabled(
+            data.priceTracking === true &&
+            "priceHistory" in data &&
+            data.priceHistory === true
+          );
+          setAlertsEnabled(
+            data.priceTracking === true &&
+            "priceHistory" in data &&
+            data.priceHistory === true &&
+            "priceAlerts" in data &&
+            data.priceAlerts === true
+          );
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -45,5 +59,5 @@ export function usePriceTrackingAvailability() {
     return () => controller.abort();
   }, []);
 
-  return { enabled, loading };
+  return { enabled, loading, historyEnabled, alertsEnabled };
 }

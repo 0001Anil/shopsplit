@@ -37,6 +37,7 @@
                  },
     "vars":  {
                  "PRICE_TRACKING_ENABLED": "false",
+    "PRICE_HISTORY_ENABLED": "false",
     "PRICE_ALERT_EMAIL_ENABLED": "false"
              }
 }

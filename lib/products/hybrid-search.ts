@@ -1,4 +1,4 @@
-import { priceTrackingAvailable } from "../price-tracking/server-config";
+import { priceHistoryAvailable } from "../price-tracking/server-config";
 import type {
   Product,
   MarketplaceResult,
@@ -181,7 +181,7 @@ export async function searchHybridProducts(
       }
 
       try {
-        if (await priceTrackingAvailable()) {
+        if (await priceHistoryAvailable()) {
           await recordPriceObservations(db, result.data);
         }
       } catch {

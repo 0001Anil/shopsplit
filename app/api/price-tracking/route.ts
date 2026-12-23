@@ -1,4 +1,4 @@
-import { priceTrackingAvailable } from "../../../lib/price-tracking/server-config";
+import { priceTrackingAvailable, priceAlertsAvailable } from "../../../lib/price-tracking/server-config";
 import { NextResponse } from "next/server";
 import {
   requireUser,
@@ -86,13 +86,6 @@ async function readBody(request: Request) {
 
 export async function GET() {
   try {
-    if (!(await priceTrackingAvailable())) {
-      return reply({
-        success: false,
-        code: "PRICE_TRACKING_DISABLED",
-        message: "Price tracking is coming soon."
-      }, 503);
-    }
 
     const auth = await requireUser();
 
@@ -249,13 +242,6 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    if (!(await priceTrackingAvailable())) {
-      return reply({
-        success: false,
-        code: "PRICE_TRACKING_DISABLED",
-        message: "Price tracking is coming soon."
-      }, 503);
-    }
 
     if (!isSameOrigin(request)) {
       return reply({ success: false, message: "Invalid origin." }, 403);
@@ -302,6 +288,23 @@ export async function PATCH(request: Request) {
       }, 400);
     }
 
+    if (!(await priceTrackingAvailable())) {
+      const shutdownSafe = Object.keys(body).every(key =>
+        key === "id" ||
+        (key === "active" && body.active === false) ||
+        (key === "notificationsEnabled" &&
+          body.notificationsEnabled === false)
+      );
+
+      if (!shutdownSafe) {
+        return reply({
+          success: false,
+          code: "PRICE_TRACKING_DISABLED",
+          message: "Price tracking is currently unavailable."
+        }, 503);
+      }
+    }
+
     const fields: string[] = [];
     const values: (string | number)[] = [];
 
@@ -335,6 +338,17 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Invalid notification preference."
         }, 400);
+      }
+
+      if (
+        body.notificationsEnabled === true &&
+        !(await priceAlertsAvailable())
+      ) {
+        return reply({
+          success: false,
+          code: "PRICE_ALERTS_DISABLED",
+          message: "Email price alerts are coming soon."
+        }, 503);
       }
 
       fields.push("notifications_enabled = ?");
@@ -407,13 +421,6 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    if (!(await priceTrackingAvailable())) {
-      return reply({
-        success: false,
-        code: "PRICE_TRACKING_DISABLED",
-        message: "Price tracking is coming soon."
-      }, 503);
-    }
 
     if (!isSameOrigin(request)) {
       return reply({ success: false, message: "Invalid origin." }, 403);

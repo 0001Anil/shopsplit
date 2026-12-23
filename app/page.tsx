@@ -1,5 +1,6 @@
 
 "use client";
+import RecentSearches from "./components/RecentSearches";
 import ProductGrid from "./components/ProductGrid";
 
 import { FormEvent, useState, useEffect, useRef } from "react";
@@ -19,6 +20,7 @@ const categories = [
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [searched, setSearched] = useState("");
   const [searchResults, setSearchResults] =
     useState<MarketplaceResult[]>([]);
@@ -123,6 +125,40 @@ export default function Home() {
     checkSession();
   }, []);
 
+  const initialSearchHandled = useRef(false);
+
+  useEffect(() => {
+    if (initialSearchHandled.current) return;
+
+    initialSearchHandled.current = true;
+
+    const url = new URL(window.location.href);
+    const queries = url.searchParams.getAll("q");
+
+    if (queries.length !== 1) return;
+
+    const initialQuery = queries[0].trim();
+
+    if (
+      initialQuery.length < 2 ||
+      initialQuery.length > 150 ||
+      /[\x00-\x1F\x7F]/.test(initialQuery)
+    ) {
+      return;
+    }
+
+    url.searchParams.delete("q");
+
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash
+    );
+
+    setQuery(initialQuery);
+    void runSearch(initialQuery);
+  }, []);
+
   async function runSearch(value: string) {
     const cleaned = value.trim();
 
@@ -145,6 +181,9 @@ export default function Home() {
         {
           method: "GET",
           cache: "no-store",
+          headers: {
+            "X-ShopSplit-Search": "1",
+          },
         }
       );
 
@@ -168,6 +207,8 @@ export default function Home() {
         setSearchMode(data.mode);
         setSearchMessage(data.message ?? "");
         setFallbackLinks(data.links ?? []);
+
+        setHistoryRevision(current => current + 1);
       }
     } catch (error) {
       if (requestId === searchRequestId.current) {
@@ -292,8 +333,45 @@ export default function Home() {
                       My Profile →
                     </a>
                     <p>My Wallet - Coming soon</p>
-                    <p>Wishlist - Coming soon</p>
-                    <p>Settings - Coming soon</p>
+                    <a
+  href="/dashboard"
+  style={{
+    display: "block",
+    color: "#8064ad",
+    textDecoration: "none",
+    fontWeight: 600,
+    padding: "8px 0",
+    cursor: "pointer",
+  }}
+>
+  My Dashboard &rarr;
+</a>
+<a href="/wishlist"
+  style={{
+    display: "block",
+    color: "#8064ad",
+    textDecoration: "none",
+    fontWeight: 600,
+    padding: "8px 0",
+    cursor: "pointer",
+  }}
+>
+  My Wishlist &rarr;
+</a>
+                    <a
+  href="/search-history"
+  style={{
+    display: "block",
+    color: "#8064ad",
+    textDecoration: "none",
+    fontWeight: 600,
+    padding: "8px 0",
+    cursor: "pointer",
+  }}
+>
+  Search History &rarr;
+</a>
+<p>Settings - Coming soon</p>
 
                     <hr
                       style={{
@@ -388,7 +466,17 @@ export default function Home() {
           </button>
         </form>
 
-        <div className="trending">
+        <RecentSearches
+  userId={user?.id ?? null}
+  revision={historyRevision}
+  disabled={searchLoading}
+  onSearch={value => {
+    setQuery(value);
+    void runSearch(value);
+  }}
+/>
+
+<div className="trending">
           <span>Popular searches:</span>
           {categories.map((item) => (
             <button

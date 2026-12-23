@@ -1,5 +1,9 @@
 "use client";
 
+import WishlistButton from "./WishlistButton";
+import { useWishlist } from "../../lib/wishlist/use-wishlist";
+import { wishlistKey } from "../../lib/wishlist/types";
+
 import { useState, useRef, useEffect } from "react";
 import type {
   Product,
@@ -129,6 +133,8 @@ export default function ProductGrid({
     setComparisonLoading(false);
   }
 
+  const wishlist = useWishlist();
+
   const retailers = Array.from(
     new Set(products.map(product => product.store))
   ).sort();
@@ -218,6 +224,17 @@ export default function ProductGrid({
               className="live-product-card"
               key={`${product.store}-${product.id}-${index}`}
             >
+              <WishlistButton
+                product={product}
+                saved={wishlist.isSaved(product)}
+                loading={wishlist.loading}
+                busy={
+                  wishlist.busyKey ===
+                  wishlistKey(product.store, product.id)
+                }
+                disabled={wishlist.busyKey !== null}
+                onToggle={wishlist.toggle}
+              />
               <div className="live-product-image">
                 <span className="product-image-placeholder">
                   Image unavailable

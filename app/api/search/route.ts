@@ -1,3 +1,4 @@
+import { recordSearch } from "../../../lib/search-history/storage";
 import { validateSearchQuery } from "../../../lib/products/search-query";
 import { NextRequest, NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -92,6 +93,18 @@ export async function GET(request: NextRequest) {
           }
         }
       );
+    }
+
+    if (
+      response.success === true &&
+      request.headers.get("X-ShopSplit-Search") === "1" &&
+      request.headers.get("Sec-Fetch-Site") === "same-origin"
+    ) {
+      try {
+        await recordSearch(query);
+      } catch {
+        // History failures must not interrupt shopping.
+      }
     }
 
     const products =

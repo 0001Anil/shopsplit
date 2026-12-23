@@ -120,6 +120,25 @@ export default function PrivacyPage() {
       <Link href="/terms" style={{ color: "#9575cd" }}>
         Terms of Service
       </Link>
-    </main>
+    <section>
+  <h2>Saved Products and Search History</h2>
+  <p>
+    Registered users can save up to 200 products in their wishlist
+    and retain up to 100 distinct recent searches in their account.
+    This information supports personalised shopping features,
+    recent searches and dashboard statistics.
+  </p>
+  <p>
+    Users can remove saved products, delete individual search
+    history entries or clear their entire account search history.
+    Clearing account search history does not necessarily remove
+    separate technical logs or records retained by service providers.
+  </p>
+  <p>
+    Saved product prices are historical snapshots and may differ
+    from current retailer prices.
+  </p>
+</section>
+</main>
   );
 }

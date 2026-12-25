@@ -15,7 +15,6 @@ export type ApiProtectionReason =
   | "quota_unknown"
   | "quota_exhausted"
   | "client_rate_limited"
-  | "global_rate_limited"
   | "api_unavailable";
 
 export type ProtectedApiResult<T> =
@@ -34,8 +33,7 @@ export async function executeProtectedApiRequest<T>(
   apiKey: string,
   clientId: string,
   operation: () => Promise<T>,
-  quotaProvider: typeof getSerpApiQuota = getSerpApiQuota,
-  globalRateKey: string = "fresh:global:serpapi"
+  quotaProvider: typeof getSerpApiQuota = getSerpApiQuota
 ): Promise<ProtectedApiResult<T>> {
   if (!apiKey || !clientId) {
     return {
@@ -70,20 +68,6 @@ export async function executeProtectedApiRequest<T>(
         };
       }
 
-      const globalPrecheck = await peekRateLimit(
-        db,
-        globalRateKey,
-        SEARCH_LIMITS.globalRequestsPerDay
-      );
-
-      if (!globalPrecheck.allowed) {
-        return {
-          success: false,
-          reason: "global_rate_limited",
-          retryAfter: globalPrecheck.retryAfter
-        };
-      }
-
       if (lock.expiresAt - Date.now() < 35000) {
         return {
           success: false,
@@ -108,6 +92,7 @@ export async function executeProtectedApiRequest<T>(
         };
       }
 
+      // Preserve the reduced hourly allowance when the provider quota is low.
       const restricted = quota.status === "restricted";
 
       const effectiveClientPrecheck = await peekRateLimit(
@@ -121,20 +106,6 @@ export async function executeProtectedApiRequest<T>(
           success: false,
           reason: "client_rate_limited",
           retryAfter: effectiveClientPrecheck.retryAfter
-        };
-      }
-
-      const effectiveGlobalPrecheck = await peekRateLimit(
-        db,
-        globalRateKey,
-        restricted ? 3 : SEARCH_LIMITS.globalRequestsPerDay
-      );
-
-      if (!effectiveGlobalPrecheck.allowed) {
-        return {
-          success: false,
-          reason: "global_rate_limited",
-          retryAfter: effectiveGlobalPrecheck.retryAfter
         };
       }
 
@@ -158,21 +129,6 @@ export async function executeProtectedApiRequest<T>(
           success: false,
           reason: "client_rate_limited",
           retryAfter: clientLimit.retryAfter
-        };
-      }
-
-      const globalLimit = await checkRateLimit(
-        db,
-        globalRateKey,
-        restricted ? 3 : SEARCH_LIMITS.globalRequestsPerDay,
-        SEARCH_LIMITS.dayMs
-      );
-
-      if (!globalLimit.allowed) {
-        return {
-          success: false,
-          reason: "global_rate_limited",
-          retryAfter: globalLimit.retryAfter
         };
       }
 

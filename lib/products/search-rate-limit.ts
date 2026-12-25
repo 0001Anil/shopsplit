@@ -1,10 +1,8 @@
 export const SEARCH_LIMITS = {
   requestsPerMinute: 10,
-  freshRequestsPerHour: 5,
-  globalRequestsPerDay: 10,
+  freshRequestsPerHour: 10,
   minuteMs: 60 * 1000,
   hourMs: 60 * 60 * 1000,
-  dayMs: 24 * 60 * 60 * 1000,
 };
 
 export interface RateLimitResult {

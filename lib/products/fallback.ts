@@ -5,6 +5,7 @@ export type FallbackReason =
   | "api_unavailable"
   | "quota_unknown"
   | "not_configured"
+  | "paused"
   | "no_results";
 
 const messages: Record<FallbackReason, string> = {
@@ -16,6 +17,8 @@ const messages: Record<FallbackReason, string> = {
     "Live shopping availability could not be verified.",
   not_configured:
     "Live shopping search is currently unavailable.",
+  paused:
+    "Live shopping lookups are temporarily paused.",
   no_results:
     "No matching live products were found.",
 };

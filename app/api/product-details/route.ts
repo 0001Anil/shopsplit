@@ -12,6 +12,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { compareProduct } from "../../../lib/products/product-comparison";
 import { resolveProductDetailsLinks } from "../../../lib/affiliate/seller-links";
 import { getSearchClientId } from "../../../lib/products/search-identity";
+import { getLiveShoppingPaused } from "../../../lib/admin/controls";
 
 export async function POST(request: NextRequest) {
   const headers = {
@@ -88,6 +89,13 @@ export async function POST(request: NextRequest) {
     const { env } = await getCloudflareContext({
       async: true
     });
+
+    if (await getLiveShoppingPaused(env.DB)) {
+      return NextResponse.json({
+        success: false,
+        message: "Live product comparison is temporarily paused.",
+      }, { status: 503, headers });
+    }
 
     const config = env as typeof env & {
       SERPAPI_API_KEY?: string;

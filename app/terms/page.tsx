@@ -55,11 +55,13 @@ export default function TermsPage() {
 
       <h2>5. Purchases and Payments</h2>
       <p>
-        Purchases are completed directly on third-party
-        retailer websites. ShopSplit does not process payments
-        for these purchases. Delivery, returns, refunds and
-        warranties are governed by the respective retailer.
+        Purchases made through product comparison links are completed directly on third-party
+        retailer websites. Delivery, returns, refunds and warranties for those purchases are governed by the retailer.
       </p>
+
+      <h2 id="gift-cards">ShopSplit gift card orders</h2>
+      <p>For gift cards sold through ShopSplit, review the brand’s usage terms and the final total before paying. Payment is handled by Razorpay. Our gift card supplier sends the voucher to your verified account email after payment is confirmed.</p>
+      <p>For a failed delivery, duplicate charge, or refund request, contact <a href="mailto:support@shopsplit.in">ShopSplit support</a> with your order reference. Eligibility depends on the circumstances, applicable rights and the issuer’s voucher terms. Approved refunds are processed to the original payment method. ShopSplit verifies refunds and voucher cancellation before restoring coins reserved for issued vouchers.</p>
 
       <h2>6. Affiliate Disclosure</h2>
       <p>
@@ -70,11 +72,7 @@ export default function TermsPage() {
 
       <h2>7. SplitCoins and Rewards</h2>
       <p>
-        Reward features may be introduced subject to separate
-        eligibility and programme conditions. Rewards are not
-        guaranteed for purchases or retailer link clicks.
-        Any redemption options will be explained before
-        the relevant reward programme becomes available.
+        SplitCoins can be earned through eligible gift card purchases and verified-account or referral bonuses when offered. Purchase rewards release after delivery and the stated hold period. A refund or payment dispute may reverse a reward. Redemption is coming soon. Coins cannot be transferred or withdrawn as cash.
       </p>
 
       <h2>8. Acceptable Use</h2>

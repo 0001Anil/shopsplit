@@ -1,0 +1,115 @@
+/* Phase 50: Price Tracking */
+
+.price-track-control {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0;
+  min-width: 0;
+}
+
+.price-track-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 1px solid #d9c9ef;
+  border-radius: 12px;
+  background: #f7f2ff;
+  color: #7953a9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.price-track-button:hover:not(:disabled) {
+  background: #ede3ff;
+}
+
+.price-track-button:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.price-track-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e5daf4;
+  border-radius: 12px;
+  background: #fcfaff;
+}
+
+.price-track-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #55446d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.price-track-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #d9c9ef;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #332344;
+  font-size: 14px;
+}
+
+.price-track-save {
+  width: 100%;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 9px;
+  background: #8058b5;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.price-track-save:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.price-track-form small,
+.price-track-message {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6e5b84;
+  overflow-wrap: anywhere;
+}
+
+.price-track-control a {
+  font-size: 12px;
+  color: #7953a9;
+  text-decoration: underline;
+}
+
+.price-track-control button:focus-visible,
+.price-track-control input:focus-visible {
+  outline: 2px solid #8058b5;
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .price-track-button {
+    font-size: 12px;
+    padding: 9px 5px;
+  }
+
+  .price-track-form {
+    padding: 8px;
+  }
+}

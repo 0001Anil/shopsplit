@@ -1,4 +1,5 @@
 import { recordSearch } from "../../../lib/search-history/storage";
+import { getLiveShoppingPaused } from "../../../lib/admin/controls";
 import { validateSearchQuery } from "../../../lib/products/search-query";
 import { NextRequest, NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -34,6 +35,13 @@ export async function GET(request: NextRequest) {
     const { env } = await getCloudflareContext({
       async: true
     });
+
+    if (await getLiveShoppingPaused(env.DB)) {
+      return NextResponse.json({
+        ...createFallbackResponse(query, "paused"),
+        links: getFallbackLinks(query),
+      }, { headers });
+    }
 
     const config = env as typeof env & {
       SERPAPI_API_KEY?: string;

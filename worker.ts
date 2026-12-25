@@ -8,13 +8,15 @@ import {
   runScheduledPriceAlerts,
   type ScheduledDeliveryEnv
 } from "./lib/price-tracking/scheduled-delivery";
+import { runGiftcardOrders } from "./lib/giftcards/scheduled";
+import type { GiftcardEnv } from "./lib/giftcards/config";
 
 export default {
   ...openNextWorker,
 
   async scheduled(
     controller: { cron: string; scheduledTime: number },
-    env: ScheduledDeliveryEnv,
+    env: ScheduledDeliveryEnv & GiftcardEnv,
     ctx: { waitUntil(promise: Promise<unknown>): void }
   ): Promise<void> {
 
@@ -23,5 +25,6 @@ export default {
     }
 
     ctx.waitUntil(runScheduledPriceAlerts(env));
+    ctx.waitUntil(runGiftcardOrders(env));
   }
 };

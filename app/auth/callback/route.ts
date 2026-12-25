@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 import { syncUser } from "../../../lib/supabase/sync-user";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 const SITE_URL = "https://shopsplit.in";
 
@@ -65,20 +64,13 @@ export async function GET(request: Request) {
         throw new Error("Verified user required.");
       }
 
-      await syncUser(user);
+      const account = await syncUser(user);
+      if (account.suspended) {
+        await supabase.auth.signOut({ scope: "local" });
+        return redirectTo("/login?error=account_suspended");
+      }
 
-      const { env } = await getCloudflareContext({
-        async: true,
-      });
-
-      const profile = await env.DB.prepare(`
-        SELECT id
-        FROM users
-        WHERE id = ?
-          AND email_verified = 1
-      `).bind(user.id).first();
-
-      if (!profile) {
+      if (!account.verified) {
         throw new Error("User profile unavailable.");
       }
 

@@ -131,9 +131,11 @@ export default function PrivacyPage() {
   <p>
     Users can remove saved products, delete individual search
     history entries or clear their entire account search history.
+    Profile settings let users turn off saving future searches to their account.
     Clearing account search history does not necessarily remove
     separate technical logs or records retained by service providers.
   </p>
+    <p>For ShopSplit gift card orders, Razorpay handles payment details and the gift card supplier receives the verified delivery email and the information required to fulfil the order.</p>
   <p>
     Saved product prices are historical snapshots and may differ
     from current retailer prices.

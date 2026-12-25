@@ -7,13 +7,18 @@ import WishlistButton from "./WishlistButton";
 import { useWishlist } from "../../lib/wishlist/use-wishlist";
 import { wishlistKey } from "../../lib/wishlist/types";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import type {
   Product,
   ProductDetailsResponse
 } from "../../lib/products/types";
 
-import ProductComparison from "./ProductComparison";
+const ProductComparison = dynamic(() => import("./ProductComparison"));
+
+const priceFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 2,
+});
 
 interface ProductGridProps {
   products: Product[];
@@ -140,37 +145,15 @@ export default function ProductGrid({
   const priceTracking = usePriceTrackingAvailability();
   const priceWatches = usePriceWatches(priceTracking.enabled);
 
-  const retailers = Array.from(
-    new Set(products.map(product => product.store))
-  ).sort();
-
-  const filtered = products.filter(
-    product => retailer === "all" ||
-      product.store === retailer
-  );
-
-  const sorted = [...filtered];
-
-  if (sort === "low") {
-    sorted.sort((a, b) =>
-      (a.price ?? Infinity) - (b.price ?? Infinity)
-    );
-  }
-
-  if (sort === "high") {
-    sorted.sort((a, b) =>
-      (b.price ?? -Infinity) - (a.price ?? -Infinity)
-    );
-  }
+  const retailers = useMemo(() => Array.from(new Set(products.map(product => product.store))).sort(), [products]);
+  const sorted = useMemo(() => {
+    const filtered = retailer === "all" ? products : products.filter(product => product.store === retailer);
+    if (sort === "low") return [...filtered].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    if (sort === "high") return [...filtered].sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    return filtered;
+  }, [products, retailer, sort]);
 
   const visibleProducts = sorted.slice(0, visibleCount);
-
-  const formatPrice = (price: number) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2
-    }).format(price);
 
   return (
     <section className="live-products">
@@ -275,7 +258,7 @@ export default function ProductGrid({
 
                 <div className="product-price">
                   {product.price !== null
-                    ? formatPrice(product.price)
+                    ? priceFormatter.format(product.price)
                     : "Check price"}
                 </div>
 

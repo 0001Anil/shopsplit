@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { compareWithHistory, formatPaise, indiaDate, rupeesToPaise } from "../../lib/price-tools/calculations";
 
 type Observation = {
   price: number;
@@ -105,6 +106,14 @@ export default function PriceHistoryChart({
 
   const prices = items.map(item => item.price);
   const latest = items[items.length - 1];
+  const providerPrices = items.flatMap(item => {
+    const paise = rupeesToPaise(item.price);
+    return item.source === "serpapi" && paise !== null && paise > 0
+      ? [{ day: indiaDate(item.observed_at), paise }]
+      : [];
+  });
+  const latestProvider = providerPrices.at(-1);
+  const comparison = latestProvider && compareWithHistory(latestProvider.paise, providerPrices, latestProvider.day, days);
   const lowest = items.length ? Math.min(...prices) : 0;
   const highest = items.length ? Math.max(...prices) : 0;
 
@@ -299,6 +308,12 @@ export default function PriceHistoryChart({
             Last observed on {date(latest.observed_at)}.
             Prices may have changed since observation.
           </p>
+
+          {comparison && <p className="price-history-note">
+            {comparison.difference === undefined
+              ? "At least three earlier days with matching shopping-search prices are needed to assess this discount."
+              : `The latest shopping-search price (${latestProvider.day}) is ${comparison.difference === 0 ? "equal to" : `${formatPaise(Math.abs(comparison.difference))} ${comparison.difference > 0 ? "below" : "above"}`} the median of ${comparison.daysObserved} earlier days. Previous low ${formatPaise(comparison.low)}.`}
+          </p>}
 
           <details>
             <summary>View recorded prices</summary>

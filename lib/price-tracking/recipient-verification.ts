@@ -71,6 +71,11 @@ export function createRecipientVerifier(
         WHERE w.id = ?
           AND w.active = 1
           AND w.notifications_enabled = 1
+          AND COALESCE((
+            SELECT active FROM admin_actions
+            WHERE kind = 'account_suspended' AND target_user_id = w.user_id
+            ORDER BY id DESC LIMIT 1
+          ), 0) = 0
       `).bind(watchId).first<{
         user_id: string;
         email: string;

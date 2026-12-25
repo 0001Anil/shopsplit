@@ -1,15 +1,19 @@
 
 "use client";
-import { usePriceTrackingAvailability } from "../lib/price-tracking/use-availability";
-import RecentSearches from "./components/RecentSearches";
-import ProductGrid from "./components/ProductGrid";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 
 import { FormEvent, useState, useEffect, useRef } from "react";
 import type {
   Product,
-  MarketplaceResult,
   SearchResponse,
 } from "../lib/products/types";
+
+const RecentSearches = dynamic(() => import("./components/RecentSearches"));
+const ProductGrid = dynamic(() => import("./components/ProductGrid"), {
+  loading: () => <section className="live-products" role="status">Loading product results…</section>,
+});
+
 const categories = [
   "Sneakers",
   "Wireless headphones",
@@ -20,12 +24,9 @@ const categories = [
 ];
 
 export default function Home() {
-  const priceTracking = usePriceTrackingAvailability();
   const [query, setQuery] = useState("");
   const [historyRevision, setHistoryRevision] = useState(0);
   const [searched, setSearched] = useState("");
-  const [searchResults, setSearchResults] =
-    useState<MarketplaceResult[]>([]);
 
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
   const [searchMode, setSearchMode] = useState<SearchResponse["mode"]>("links");
@@ -64,10 +65,21 @@ export default function Home() {
     email: string;
   } | null>(null);
 
-  const [authLoading, setAuthLoading] = useState(true);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const accountMenu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function closeAccountMenu(event: PointerEvent) {
+      const menu = accountMenu.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", closeAccountMenu);
+    return () => document.removeEventListener("pointerdown", closeAccountMenu);
+  }, []);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -85,7 +97,6 @@ export default function Home() {
       }
 
       setUser(null);
-      setProfileOpen(false);
       window.location.href = "/";
     } catch {
       alert("Unable to log out. Please try again.");
@@ -95,12 +106,14 @@ export default function Home() {
   }
 
   useEffect(() => {
+    const controller = new AbortController();
     async function checkSession() {
       try {
         const response = await fetch("/api/me", {
           method: "GET",
           credentials: "same-origin",
           cache: "no-store",
+          signal: controller.signal,
         });
 
         const data = (await response.json()) as {
@@ -112,19 +125,16 @@ export default function Home() {
           };
         };
 
-        if (response.ok && data.authenticated && data.user) {
+        if (!controller.signal.aborted && response.ok && data.authenticated && data.user) {
           setUser(data.user);
-        } else {
-          setUser(null);
         }
       } catch {
-        setUser(null);
-      } finally {
-        setAuthLoading(false);
+        // Browsing remains available if account information cannot be loaded.
       }
     }
 
-    checkSession();
+    void checkSession();
+    return () => controller.abort();
   }, []);
 
   const initialSearchHandled = useRef(false);
@@ -171,7 +181,6 @@ export default function Home() {
     setSearched(cleaned);
     setSearchLoading(true);
     setSearchError("");
-    setSearchResults([]);
     setLiveProducts([]);
     setSearchMode("links");
     setSearchMessage("");
@@ -201,7 +210,6 @@ export default function Home() {
       }
 
       if (requestId === searchRequestId.current) {
-        setSearchResults(data.results);
         setLiveProducts(
           data.products ??
           data.results.flatMap(result => result.products)
@@ -244,211 +252,58 @@ export default function Home() {
           </span>
         </a>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            flexWrap: "wrap",
-          }}
-        >
-          <a
-            href="#rewards"
-            style={{
-              background: "#f0e7fa",
-              color: "#8064ad",
-              padding: "9px 15px",
-              borderRadius: "30px",
-              fontSize: "13px",
-              fontWeight: 600,
-              textDecoration: "none",
-            }}
-          >
-            🪙 SplitCoins
-          </a>
+        <div className="shop-nav-actions">
+          <Link className="shop-nav-wallet" href="/price-tools" prefetch={false}>Price tools</Link>
+          <Link className="shop-nav-wallet" href="/gift-cards" prefetch={false}>Gift cards</Link>
+          <Link className="shop-nav-wallet" href={user ? "/wallet" : "#rewards"} prefetch={false}>
+            SplitCoins
+          </Link>
 
-          {!authLoading && (
-            user ? (
-              <div style={{ position: "relative" }}>
-                <button
-                  type="button"
-                  aria-expanded={profileOpen}
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  style={{
-                    background: "#f0e7fa",
-                    color: "#8064ad",
-                    border: "none",
-                    borderRadius: "30px",
-                    padding: "10px 16px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  {user.name.charAt(0).toUpperCase()}
-                  {" "}{user.name.split(" ")[0]}
-                  {" \u25BE"}
+          {user ? (
+            <details
+              className="shop-account-menu"
+              ref={accountMenu}
+              onBlur={event => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                  event.currentTarget.open = false;
+                }
+              }}
+              onKeyDown={event => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary>{user.name.trim().split(/\s+/)[0] || "Account"}</summary>
+              <div className="shop-account-panel">
+                <strong>{user.name}</strong>
+                <p>{user.email}</p>
+                <div className="shop-account-links">
+                  {[
+                    ["/dashboard", "Dashboard"],
+                    ["/profile", "My account"],
+                    ["/profile/edit", "Profile settings"],
+                    ["/wallet", "SplitCoins wallet"],
+                    ["/referrals", "Referral bonus"],
+                    ["/wishlist", "Wishlist"],
+                    ["/price-tracking", "Price watchlist"],
+                    ["/search-history", "Search history"],
+                  ].map(([href, label]) => (
+                    <Link href={href} key={href} prefetch={false}>{label}</Link>
+                  ))}
+                </div>
+                <button type="button" onClick={handleLogout} disabled={loggingOut}>
+                  {loggingOut ? "Logging out..." : "Log out"}
                 </button>
-
-                {profileOpen && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      right: 0,
-                      top: "48px",
-                      width: "240px",
-                      background: "#ffffff",
-                      border: "1px solid #e8dff2",
-                      borderRadius: "16px",
-                      padding: "18px",
-                      boxShadow: "0 8px 24px #00000015",
-                      zIndex: 1000,
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    <strong>Welcome, {user.name}!</strong>
-
-                    <p style={{
-                      fontSize: "12px",
-                      color: "#71647e",
-                      marginTop: "6px",
-                    }}>
-                      {user.email}
-                    </p>
-
-                    <hr style={{
-                      border: "none",
-                      borderTop: "1px solid #eee",
-                      margin: "14px 0",
-                    }} />
-
-                    <a
-                      href="/profile"
-                      style={{
-                        display: "block",
-                        color: "#8064ad",
-                        textDecoration: "none",
-                        fontWeight: 600,
-                        padding: "8px 0",
-                        cursor: "pointer",
-                      }}
-                    >
-                      My Profile →
-                    </a>
-                    <p>My Wallet - Coming soon</p>
-                    <a
-  href="/dashboard"
-  style={{
-    display: "block",
-    color: "#8064ad",
-    textDecoration: "none",
-    fontWeight: 600,
-    padding: "8px 0",
-    cursor: "pointer",
-  }}
->
-  My Dashboard &rarr;
-</a>
-<a href="/wishlist"
-  style={{
-    display: "block",
-    color: "#8064ad",
-    textDecoration: "none",
-    fontWeight: 600,
-    padding: "8px 0",
-    cursor: "pointer",
-  }}
->
-  My Wishlist &rarr;
-</a>
-{(<a href="/price-tracking"
-  style={{
-    display: "block",
-    color: "#8064ad",
-    textDecoration: "none",
-    fontWeight: 600,
-    padding: "8px 0",
-    cursor: "pointer",
-  }}
->
-  My Price Watchlist &rarr;
-</a>)}
-                    <a
-  href="/search-history"
-  style={{
-    display: "block",
-    color: "#8064ad",
-    textDecoration: "none",
-    fontWeight: 600,
-    padding: "8px 0",
-    cursor: "pointer",
-  }}
->
-  Search History &rarr;
-</a>
-<p>Settings - Coming soon</p>
-
-                    <hr
-                      style={{
-                        border: "none",
-                        borderTop: "1px solid #eee",
-                        margin: "14px 0",
-                      }}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={loggingOut}
-                      style={{
-                        width: "100%",
-                        background: "#fff0f2",
-                        color: "#b42318",
-                        border: "none",
-                        borderRadius: "10px",
-                        padding: "12px",
-                        fontWeight: 600,
-                        cursor: loggingOut ? "wait" : "pointer",
-                        opacity: loggingOut ? 0.6 : 1,
-                      }}
-                    >
-                      {loggingOut ? "Logging out..." : "Logout"}
-                    </button>
-
-                  </div>
-                )}
               </div>
-            ) : (
-              <>
-                <a
-                  href="/login"
-                  style={{
-                    color: "#8064ad",
-                    fontWeight: 600,
-                    textDecoration: "none",
-                    padding: "9px 15px",
-                  }}
-                >
-                  Login
-                </a>
-
-                <a
-                  href="/register"
-                  style={{
-                    background: "#9673ca",
-                    color: "#ffffff",
-                    borderRadius: "30px",
-                    padding: "9px 18px",
-                    fontWeight: 600,
-                    textDecoration: "none",
-                  }}
-                >
-                  Sign Up
-                </a>
-              </>
-            )
+            </details>
+          ) : (
+            <>
+              <Link href="/login" className="shop-nav-login" prefetch={false}>Log in</Link>
+              <Link href="/register" className="account-action" prefetch={false}>Sign up</Link>
+            </>
           )}
-
-          <span className="beta">INDIA · BETA</span>
         </div>
       </nav>
 
@@ -480,17 +335,17 @@ export default function Home() {
           </button>
         </form>
 
-        <RecentSearches
-  userId={user?.id ?? null}
-  revision={historyRevision}
-  disabled={searchLoading}
-  onSearch={value => {
-    setQuery(value);
-    void runSearch(value);
-  }}
-/>
+        {user && <RecentSearches
+          userId={user.id}
+          revision={historyRevision}
+          disabled={searchLoading}
+          onSearch={value => {
+            setQuery(value);
+            void runSearch(value);
+          }}
+        />}
 
-<div className="trending">
+        <div className="trending">
           <span>Popular searches:</span>
           {categories.map((item) => (
             <button
@@ -584,93 +439,12 @@ export default function Home() {
 
 
 
-      {/* SplitCoins Rewards Banner */}
-
-      <section
-        id="rewards"
-        style={{
-          background:
-            "linear-gradient(120deg, #f0e6fa, #fcebf1, #edf3ff)",
-          border: "1px solid #e9dff3",
-          borderRadius: "22px",
-          padding: "26px",
-          marginTop: "24px",
-          marginBottom: "28px",
-          scrollMarginTop: "20px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "20px",
-          }}
-        >
-          <div style={{ flex: "1 1 240px" }}>
-            <p className="eyebrow">
-              INTRODUCING SPLITCOINS
-            </p>
-
-            <h2
-              style={{
-                color: "#60468a",
-                fontSize: "25px",
-                margin: "10px 0",
-              }}
-            >
-              Explore more. Earn SplitCoins.
-            </h2>
-
-            <p
-              style={{
-                color: "#71647e",
-                fontSize: "14px",
-                lineHeight: 1.7,
-                maxWidth: "650px",
-              }}
-            >
-              Explore ShopSplit and earn SplitCoins through eligible platform activities when our rewards programme launches. No purchase required.
-            </p>
-
-            <span
-              style={{
-                display: "inline-block",
-                background: "#ffffff",
-                color: "#8064ad",
-                borderRadius: "30px",
-                padding: "8px 16px",
-                fontSize: "12px",
-                fontWeight: 600,
-                marginTop: "14px",
-              }}
-            >
-              REWARDS COMING SOON
-            </span>
-          </div>
-
-          <div
-            aria-hidden="true"
-            style={{
-              fontSize: "65px",
-              textAlign: "center",
-            }}
-          >
-            🎁
-          </div>
+      <section id="rewards" className="shop-rewards">
+        <div>
+          <h2>SplitCoins wallet</h2>
+          <p>Track your balance and explore <Link href="/referrals">referral rewards</Link>. Redemption is coming soon.</p>
         </div>
-
-        <p
-          style={{
-            fontSize: "12px",
-            color: "#71647e",
-            marginTop: "18px",
-            lineHeight: 1.6,
-          }}
-        >
-          SplitCoins is an upcoming engagement rewards programme. Rewards will not be linked to purchases or retailer link clicks.
-        </p>
+        <Link className="account-action" href="/wallet" prefetch={false}>View wallet</Link>
       </section>
 
       <aside className="notice">

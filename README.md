@@ -1,5 +1,22 @@
 # ShopSplit starter
 
+## Gift cards and SplitCoins
+
+The gift card shop is at `/gift-cards`, with reward rules, approved catalog entries, and reconciliation controls at `/admin/gift-cards`. Apply `database/migrations/05301-giftcards-and-splitcoins.sql` after the wallet and administration migrations. The initial policy keeps checkout and rewards off until an administrator sets the rates.
+
+1. Obtain Xoxoday Plum Rewards API access and written approval for selling the selected Indian brands and denominations on ShopSplit, including any pricing or incentive restrictions. Fund and monitor the supplier wallet. Use the sandbox before requesting production activation.
+2. Obtain Razorpay approval for the same gift card sales category. Configure a Razorpay webhook at `https://shopsplit.in/api/gift-cards/razorpay` for `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`, `refund.processed`, `payment.dispute.created`, and `payment.dispute.lost`.
+3. Set `GIFT_CARD_MODE`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_GIFTCARD_WEBHOOK_SECRET`, and `XOXODAY_ACCESS_TOKEN` in the Worker. Use matching sandbox credentials in test mode. For live supplier calls, configure a Workers VPC Network binding named `XOXODAY_EGRESS` with `network_id: "cf1:network"`, route the Xoxoday destination through an assigned static Gateway egress IP, and have Xoxoday allowlist that IP. Test mode can call the supplier sandbox directly from an allowlisted development network. Rotate the supplier’s access token before it expires.
+4. Walk through payment, email delivery, expiration, and refund handling in the sandbox. Enter only approved product IDs, denominations, and issuer terms. Publish the applicable customer refund and delivery terms before opening checkout. Set reward rates and the hold period in the admin dashboard. A verified-account bonus is paid once per account, and a qualifying referral is split between verification and the first eligible gift card order. In-flight orders keep their original reward terms.
+
+Refunds are initiated in Razorpay after confirming issuer status. The admin dashboard can verify a completed refund and a supplier cancellation before restoring coins reserved for a card already sent to the supplier. Payment disputes and supplier exceptions require manual review. Neither supplier credentials nor voucher codes are exposed in the storefront.
+
+## Administration setup
+
+Apply `database/migrations/05201-admin-and-account-settings.sql` to the target D1 database before deploying the administration and settings release. For the production `shopsplit-db` binding, run `npx wrangler d1 execute shopsplit-db --remote --file database/migrations/05201-admin-and-account-settings.sql`.
+
+Set `SHOP_SPLIT_ADMIN_USER_IDS` as a Worker secret with `npx wrangler secret put SHOP_SPLIT_ADMIN_USER_IDS`. Supply a comma-separated list of existing, verified Supabase Auth user IDs. For local development, put the same variable in the ignored `.dev.vars` file. An authorized user can open the administrator dashboard from **My account** or visit `/admin` directly.
+
 A beginner-friendly India-first shopping comparison website starter.
 
 ## Requirements

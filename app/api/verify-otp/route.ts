@@ -66,7 +66,14 @@ export async function POST(request: Request) {
       );
     }
 
-    await syncUser(data.user);
+    const account = await syncUser(data.user);
+    if (account.suspended) {
+      await supabase.auth.signOut({ scope: "local" });
+      return NextResponse.json({
+        success: false,
+        message: "This account is suspended. Contact ShopSplit support for help.",
+      }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+    }
 
     return NextResponse.json({
       success: true,

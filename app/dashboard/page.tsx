@@ -233,14 +233,9 @@ export default function DashboardPage() {
           </section>
 
           <section className="dashboard-rewards">
-            <span className="dashboard-coming-soon">
-              COMING SOON
-            </span>
-            <h2>SplitCoins Rewards</h2>
-            <p>
-              A new way to make your ShopSplit experience
-              more rewarding. Stay tuned.
-            </p>
+            <h2>SplitCoins wallet</h2>
+            <p>Check your balance and <Link href="/referrals" prefetch={false}>referral bonus</Link>. Redemption is coming soon.</p>
+            <Link className="account-action" href="/wallet" prefetch={false}>View wallet</Link>
           </section>
 
           <p className="wishlist-disclaimer">

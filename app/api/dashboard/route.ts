@@ -19,60 +19,18 @@ export async function GET() {
       );
     }
 
-    const [profile, wishlist, history] = await Promise.all([
-      auth.db.prepare(`
-        SELECT id, name, email, email_verified
-        FROM users
-        WHERE id = ?
-        AND email_verified = 1
-      `).bind(auth.userId).first<{
-        id: string;
-        name: string;
-        email: string;
-        email_verified: number;
-      }>(),
-
-      auth.db.prepare(`
-        SELECT COUNT(*) AS total
-        FROM wishlists
-        WHERE user_id = ?
-      `).bind(auth.userId).first<{
-        total: number;
-      }>(),
-
-      auth.db.prepare(`
-        SELECT
-          COUNT(*) AS unique_searches,
-          COALESCE(SUM(search_count), 0) AS total_searches
-        FROM search_history
-        WHERE user_id = ?
-      `).bind(auth.userId).first<{
-        unique_searches: number;
-        total_searches: number;
-      }>()
-    ]);
-
-    if (!profile) {
-      return NextResponse.json(
-        { success: false, message: "Profile unavailable." },
-        { status: 404, headers }
-      );
-    }
+    const statistics = await auth.db.prepare(`
+      SELECT (SELECT COUNT(*) FROM wishlists WHERE user_id = ?1) AS wishlistCount,
+             COUNT(*) AS uniqueSearches,
+             COALESCE(SUM(search_count), 0) AS totalSearches
+      FROM search_history WHERE user_id = ?1
+    `).bind(auth.userId).first<{ wishlistCount: number; uniqueSearches: number; totalSearches: number }>();
 
     return NextResponse.json(
       {
         success: true,
-        user: {
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          emailVerified: profile.email_verified === 1
-        },
-        statistics: {
-          wishlistCount: wishlist?.total ?? 0,
-          uniqueSearches: history?.unique_searches ?? 0,
-          totalSearches: history?.total_searches ?? 0
-        },
+        user: { ...auth.profile, emailVerified: true },
+        statistics: statistics ?? { wishlistCount: 0, uniqueSearches: 0, totalSearches: 0 },
         rewards: {
           enabled: false,
           status: "coming_soon"

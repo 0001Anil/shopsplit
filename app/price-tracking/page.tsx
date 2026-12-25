@@ -3,7 +3,13 @@ import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-avail
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import PriceHistoryChart from "../components/PriceHistoryChart";
+import dynamic from "next/dynamic";
+import type { TargetHit } from "../../lib/price-tracking/target-hits";
+import "./watchlist.css";
+
+const PriceHistoryChart = dynamic(() => import("../components/PriceHistoryChart"), {
+  loading: () => <p role="status">Loading price history…</p>,
+});
 
 type Watch = {
   id: string;
@@ -42,6 +48,17 @@ function isWatch(value: unknown): value is Watch {
       item.notifications_enabled === 1)
   );
 }
+
+function isTargetHit(value: unknown): value is TargetHit {
+  if (!value || typeof value !== "object") return false;
+  const hit = value as TargetHit;
+  return typeof hit.watch_id === "string" && Number.isFinite(hit.price) && hit.price >= 0 &&
+    Number.isSafeInteger(hit.observed_at) && hit.observed_at > 0;
+}
+
+const alertDate = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
+});
 
 function safeUrl(value: string | null): string | undefined {
   if (!value) return undefined;
@@ -100,6 +117,7 @@ function PriceTrackingContent({
   alertsEnabled: boolean;
 }) {
   const [items, setItems] = useState<Watch[]>([]);
+  const [targetHits, setTargetHits] = useState<TargetHit[]>([]);
   const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [loginRequired, setLoginRequired] = useState(false);
@@ -114,7 +132,7 @@ function PriceTrackingContent({
     setError("");
 
     try {
-      const response = await fetch("/api/price-tracking", {
+      const response = await fetch(historyEnabled ? "/api/price-tracking?include=targets" : "/api/price-tracking", {
         cache: "no-store",
         credentials: "same-origin",
         signal
@@ -125,6 +143,7 @@ function PriceTrackingContent({
       if (response.status === 401) {
         setLoginRequired(true);
         setItems([]);
+        setTargetHits([]);
         return;
       }
 
@@ -147,6 +166,7 @@ function PriceTrackingContent({
       }
 
       setItems(data.items);
+      setTargetHits(Array.isArray(data.targetHits) ? data.targetHits.filter(isTargetHit) : []);
       setLoginRequired(false);
 
       setTargets(Object.fromEntries(
@@ -159,6 +179,7 @@ function PriceTrackingContent({
     } catch {
       if (!signal?.aborted) {
         setItems([]);
+        setTargetHits([]);
         setError("Unable to load your price watchlist.");
       }
     } finally {
@@ -172,7 +193,7 @@ function PriceTrackingContent({
     void loadWatches(controller.signal);
 
     return () => controller.abort();
-  }, []);
+  }, [historyEnabled]);
 
   async function mutate(
     id: string,
@@ -199,6 +220,7 @@ function PriceTrackingContent({
       if (response.status === 401) {
         setLoginRequired(true);
         setItems([]);
+        setTargetHits([]);
         return;
       }
 
@@ -255,6 +277,12 @@ function PriceTrackingContent({
     });
   }
 
+  const watchesById = new Map(items.map(item => [item.id, item]));
+  const visibleHits = targetHits.flatMap(hit => {
+    const watch = watchesById.get(hit.watch_id);
+    return watch?.active && hit.price <= watch.target_price ? [{ ...hit, watch }] : [];
+  });
+
   return (
     <main className="price-watchlist-page">
       <header className="price-watchlist-header">
@@ -267,6 +295,7 @@ function PriceTrackingContent({
         <h1>My Price Watchlist{!historyEnabled && " - Beta"}</h1>
         <p>{trackingEnabled ? "Save your favourite products and set target prices." : "New tracking is temporarily unavailable. You can still manage or remove existing saved products."}</p>
         <Link href="/">Discover products</Link>
+        <Link href="/price-tools" prefetch={false}>Price tools</Link>
       </section>
 
       {loading ? (
@@ -300,6 +329,20 @@ function PriceTrackingContent({
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
 
+          {!error && <section className="price-target-alerts" aria-labelledby="price-target-alerts-title">
+            <h2 id="price-target-alerts-title">Price drop alerts</h2>
+            {!historyEnabled ? <p>On-site alerts are currently unavailable.</p> : <>
+              <p>Alerts appear when the latest matching price seen in the past 24 hours meets your target. Prices update when eligible products appear in fresh shopping searches.</p>
+              {visibleHits.length ? <ul>
+                {visibleHits.map(hit => <li key={hit.watch_id}>
+                  <a href={`#watch-${hit.watch_id}`}>{hit.watch.title}</a> · {hit.watch.retailer}
+                  <strong>{money(hit.price)} · Target {money(hit.watch.target_price)}</strong>
+                  <small>Observed {alertDate.format(hit.observed_at)} IST</small>
+                </li>)}
+              </ul> : <p>No recent prices have reached your targets.</p>}
+            </>}
+          </section>}
+
           {!items.length && !error && (
             <section className="price-watchlist-empty">
               <h2>No tracked products yet</h2>
@@ -317,6 +360,7 @@ function PriceTrackingContent({
                 <article
                   className="price-watch-card"
                   key={item.id}
+                  id={`watch-${item.id}`}
                 >
                   <div className="price-watch-image">
                     {image ? (
@@ -416,8 +460,7 @@ function PriceTrackingContent({
                       </p>
 
                       <small className="price-notification-notice">
-                        Email delivery is coming soon. Price updates
-                        depend on fresh shopping searches.
+                        {alertsEnabled ? "Emails are sent for eligible target prices observed in fresh shopping searches." : "Email delivery is coming soon."}
                       </small>
                     </section>
                     ) : (

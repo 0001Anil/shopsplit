@@ -47,7 +47,7 @@ export default function RecentSearches({
 
     async function loadRecentSearches() {
       try {
-        const response = await fetch("/api/search-history", {
+        const response = await fetch("/api/search-history?limit=5", {
           credentials: "same-origin",
           cache: "no-store",
           signal: controller.signal,

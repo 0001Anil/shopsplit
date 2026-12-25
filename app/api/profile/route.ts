@@ -1,112 +1,61 @@
-﻿import { NextResponse } from "next/server";
-import { createClient } from "../../../lib/supabase/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { syncUser } from "../../../lib/supabase/sync-user";
+import { NextResponse } from "next/server";
+import { isSameOrigin, requireUser } from "../../../lib/auth/require-user";
+import { readLimitedRequestBody, RequestBodyTooLargeError } from "../../../lib/products/request-body";
+import { authHeaders } from "../../../lib/supabase/security";
 
-const headers = {
-  "Cache-Control": "private, no-store",
-  "Vary": "Cookie",
-};
+type Profile = { id: string; name: string; email: string };
+
+function reply(status: number, message: string) {
+  return NextResponse.json({ success: false, message }, { status, headers: authHeaders });
+}
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return reply(403, "Invalid request origin.");
+
   try {
-    const origin = request.headers.get("origin");
+    const auth = await requireUser();
+    if (!auth) return reply(401, "Please log in to continue.");
 
-    if (origin !== new URL(request.url).origin) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid origin.",
-        },
-        { status: 403, headers }
-      );
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(await readLimitedRequestBody(request, 2048));
+    } catch (error) {
+      return error instanceof RequestBodyTooLargeError
+        ? reply(413, "Request is too large.")
+        : reply(400, "Invalid request body.");
     }
 
-    const supabase = await createClient();
-
-    const { data, error } = await supabase.auth.getUser();
-
-    if (error || !data.user?.email_confirmed_at) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please log in to continue.",
-        },
-        { status: 401, headers }
-      );
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const saveSearchHistory = body?.saveSearchHistory;
+    if (name.length < 2 || name.length > 80 || /[\u0000-\u001F\u007F]/.test(name)) {
+      return reply(400, "Name must contain 2 to 80 valid characters.");
+    }
+    if (saveSearchHistory !== undefined && typeof saveSearchHistory !== "boolean") {
+      return reply(400, "Choose a valid search-history preference.");
     }
 
-    const rawBody: unknown = await request.json().catch(() => null);
-
-    const body =
-      rawBody !== null &&
-      typeof rawBody === "object" &&
-      !Array.isArray(rawBody)
-        ? (rawBody as Record<string, unknown>)
-        : {};
-
-    const name =
-      typeof body.name === "string"
-        ? body.name.trim()
-        : "";
-
-    if (
-      name.length < 2 ||
-      name.length > 80 ||
-      /[\u0000-\u001F\u007F]/.test(name)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Name must contain 2 to 80 valid characters.",
-        },
-        { status: 400, headers }
-      );
-    }
-
-    await syncUser(data.user);
-
-    const { env } = await getCloudflareContext({
-      async: true,
-    });
-
-    const user = await env.DB.prepare(`
-      UPDATE users
-      SET name = ?,
-          updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-        AND email_verified = 1
+    const statements = [auth.db.prepare(`
+      UPDATE users SET name = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND email_verified = 1
       RETURNING id, name, email
-    `)
-      .bind(name, data.user.id)
-      .first<{
-        id: string;
-        name: string;
-        email: string;
-      }>();
+    `).bind(name, auth.userId)];
 
-    if (!user) {
-      throw new Error("Profile update failed.");
+    if (saveSearchHistory !== undefined) {
+      statements.push(auth.db.prepare(`
+        INSERT INTO account_preferences (user_id, save_search_history)
+        SELECT id, ? FROM users WHERE id = ? AND email_verified = 1
+        ON CONFLICT(user_id) DO UPDATE SET save_search_history = excluded.save_search_history
+      `).bind(Number(saveSearchHistory), auth.userId));
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Profile updated successfully!",
-        user,
-      },
-      { headers }
-    );
+    const [updated] = await auth.db.batch<Profile>(statements);
+    const user = updated.results[0];
+    if (!user) return reply(404, "Profile unavailable.");
 
+    return NextResponse.json({
+      success: true, message: "Profile settings saved.", user,
+    }, { headers: authHeaders });
   } catch {
-    console.error("ShopSplit profile update failed.");
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to update profile. Please try again.",
-      },
-      { status: 500, headers }
-    );
+    return reply(500, "Unable to update profile. Please try again.");
   }
 }

@@ -15,7 +15,7 @@ function reply(data: object, status = 200) {
   return NextResponse.json(data, { status, headers });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await requireUser();
 
@@ -26,14 +26,16 @@ export async function GET() {
       }, 401);
     }
 
+    const requestedLimit = new URL(request.url).searchParams.get("limit");
+    const limit = requestedLimit && /^[1-9][0-9]?$/.test(requestedLimit) ? Number(requestedLimit) : 100;
     const result = await auth.db.prepare(`
       SELECT id, query, search_count,
              created_at, last_searched_at
       FROM search_history
       WHERE user_id = ?
       ORDER BY last_searched_at DESC, id DESC
-      LIMIT 100
-    `).bind(auth.userId).all();
+      LIMIT ?
+    `).bind(auth.userId, limit).all();
 
     return reply({
       success: true,

@@ -1,7 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 import { syncUser } from "../../../lib/supabase/sync-user";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   checkLoginLimit,
   clearLoginAttempts,
@@ -117,26 +116,16 @@ export async function POST(request: Request) {
     }
 
     try {
-      await syncUser(data.user);
+      const account = await syncUser(data.user);
+      if (account.suspended) {
+        await supabase.auth.signOut({ scope: "local" });
+        return NextResponse.json({
+          success: false,
+          message: "This account is suspended. Contact ShopSplit support for help.",
+        }, { status: 403, headers });
+      }
 
-      const { env } = await getCloudflareContext({
-        async: true,
-      });
-
-      const user = await env.DB.prepare(`
-        SELECT id, name, email
-        FROM users
-        WHERE id = ?
-          AND email_verified = 1
-      `)
-        .bind(data.user.id)
-        .first<{
-          id: string;
-          name: string;
-          email: string;
-        }>();
-
-      if (!user) {
+      if (!account.verified) {
         throw new Error("User profile unavailable.");
       }
 
@@ -150,7 +139,7 @@ export async function POST(request: Request) {
         {
           success: true,
           message: "Login successful!",
-          user,
+          user: account.profile,
         },
         { headers }
       );

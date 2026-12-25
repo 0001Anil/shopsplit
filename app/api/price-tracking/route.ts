@@ -1,4 +1,5 @@
-import { priceTrackingAvailable, priceAlertsAvailable } from "../../../lib/price-tracking/server-config";
+import { priceTrackingAvailable, priceAlertsAvailable, priceHistoryAvailable } from "../../../lib/price-tracking/server-config";
+import { getTargetHits } from "../../../lib/price-tracking/target-hits";
 import { NextResponse } from "next/server";
 import {
   requireUser,
@@ -84,7 +85,7 @@ async function readBody(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
 
     const auth = await requireUser();
@@ -107,9 +108,15 @@ export async function GET() {
       LIMIT 50
     `).bind(auth.userId).all();
 
+    const includeTargets = new URL(request.url).searchParams.get("include") === "targets";
+    const targetHits = includeTargets && await priceHistoryAvailable()
+      ? await getTargetHits(auth.db, auth.userId)
+      : undefined;
+
     return reply({
       success: true,
-      items: result.results
+      items: result.results,
+      targetHits,
     });
   } catch {
     return reply({

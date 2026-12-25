@@ -1,5 +1,7 @@
 "use client";
 
+import "./track-price.css";
+
 import { useState, useRef } from "react";
 import type { Product } from "../../lib/products/types";
 

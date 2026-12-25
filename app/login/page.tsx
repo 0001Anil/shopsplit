@@ -23,6 +23,8 @@ export default function LoginPage() {
       setError("Google sign-in was unsuccessful. Please try again.");
     } else if (authError === "account_sync_failed") {
       setError("Unable to prepare your account. Please try again.");
+    } else if (authError === "account_suspended") {
+      setError("This account is suspended. Contact ShopSplit support for help.");
     } else {
       return;
     }
@@ -131,7 +133,7 @@ export default function LoginPage() {
         <h1>Welcome back!</h1>
 
         <p className="login-description">
-          Shop smarter. Compare prices. Earn rewards.
+            Shop smarter. Compare prices. Earn rewards.
         </p>
 
         <form onSubmit={handleSubmit}>

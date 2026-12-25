@@ -42,7 +42,10 @@ export async function recordSearch(query: string): Promise<void> {
         created_at,
         last_searched_at
       )
-      VALUES (?, ?, ?, ?, 1, ?, ?)
+      SELECT ?, ?, ?, ?, 1, ?, ?
+      WHERE COALESCE((
+        SELECT save_search_history FROM account_preferences WHERE user_id = ?
+      ), 1) = 1
       ON CONFLICT(user_id, normalized_query)
       DO UPDATE SET
         query = excluded.query,
@@ -54,7 +57,8 @@ export async function recordSearch(query: string): Promise<void> {
       cleaned,
       normalized,
       now,
-      now
+      now,
+      auth.userId
     ),
 
     auth.db.prepare(`

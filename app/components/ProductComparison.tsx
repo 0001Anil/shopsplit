@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import "./product-comparison.css";
 import type {
   Product,
   ProductDetailsResponse
@@ -15,17 +17,16 @@ interface Props {
   onRetry: () => void;
 }
 
+const priceFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0,
+});
+
 function money(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) {
     return "Check price";
   }
 
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0
-  }).format(value);
+  return priceFormatter.format(value);
 }
 
 function safeUrl(value?: string | null) {
@@ -246,6 +247,12 @@ export default function ProductComparison({
                         <small>
                           Reported estimated total: {money(seller.totalPrice)}
                         </small>
+                      )}
+                      {typeof seller.price === "number" && seller.price > 0 && seller.price <= 100_000_000 && (
+                        <Link className="comparison-effective-link" href={{
+                          pathname: "/price-tools",
+                          query: { price: seller.price.toFixed(2), seller: seller.store },
+                        }} prefetch={false}>Calculate effective price</Link>
                       )}
                     </div>
 

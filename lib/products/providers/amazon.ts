@@ -1,6 +1,7 @@
 
 import type { MarketplaceResult } from "../types";
 
+import { amazonLink } from "../../affiliate/amazon";
 export async function searchAmazon(
   query: string
 ): Promise<MarketplaceResult> {
@@ -15,13 +16,12 @@ export async function searchAmazon(
     };
   }
 
-  const searchUrl =
-    `https://www.amazon.in/s?k=${encodeURIComponent(cleanQuery)}`;
+  const searchUrl = amazonLink(cleanQuery);
 
   return {
     store: "Amazon",
-    status: "unavailable",
-    message: "Live Amazon product data is not connected yet.",
+    status: "success",
+    message: "Check current prices and availability on Amazon.in.",
     products: [
       {
         id: `amazon-search-${encodeURIComponent(cleanQuery)}`,

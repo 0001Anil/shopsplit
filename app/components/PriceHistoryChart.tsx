@@ -108,7 +108,7 @@ export default function PriceHistoryChart({
   const latest = items[items.length - 1];
   const providerPrices = items.flatMap(item => {
     const paise = rupeesToPaise(item.price);
-    return item.source === "serpapi" && paise !== null && paise > 0
+    return (item.source === "serpapi" || item.source === "serper") && paise !== null && paise > 0
       ? [{ day: indiaDate(item.observed_at), paise }]
       : [];
   });

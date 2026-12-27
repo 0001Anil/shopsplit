@@ -11,7 +11,7 @@ export const AFFILIATE_PROGRAMS: AffiliateProgram[] = [
     id: "amazon",
     name: "Amazon India",
     domains: ["amazon.in"],
-    enabled: false,
+    enabled: true,
     method: "query"
   },
   {

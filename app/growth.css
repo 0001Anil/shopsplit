@@ -1,0 +1,22 @@
+
+/* Growth tools: uses ShopSplit's existing pastel palette. */
+.growth-section { margin: 24px 0; display: grid; gap: 16px; }
+.growth-top { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap:16px; }
+.growth-panel { background:#fff; border:1px solid #e8dff2; border-radius:20px; padding:22px; min-width:0; }
+.growth-panel h1,.growth-panel h2 { color:#49375e; margin:0 0 10px; }
+.growth-panel p { color:#695c78; line-height:1.55; margin:0 0 15px; }
+.growth-form { display:grid; gap:10px; }
+.growth-form label,.growth-panel label { display:grid; gap:5px; color:#49375e; font-size:14px; font-weight:600; }
+.growth-form input,.growth-input { box-sizing:border-box; width:100%; min-width:0; border:1px solid #d8cee7; border-radius:10px; padding:11px; background:#fcfaff; color:#382a4b; font:inherit; }
+.growth-panel button,.growth-button { background:#8064ad; color:#fff; border:0; border-radius:12px; padding:11px 15px; font-weight:650; text-decoration:none; cursor:pointer; display:inline-block; }
+.growth-panel button:disabled { opacity:.55; cursor:not-allowed; }
+.growth-invite { background:#f5effb; display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+.growth-deals { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.growth-deals article { border:1px solid #e8dff2; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; min-width:0; overflow-wrap:anywhere; }
+.growth-deals img { width:100%; height:145px; object-fit:contain; }
+.growth-deals h3 { font-size:15px; line-height:1.4; margin:0; }
+.growth-deals small,.growth-watch small { color:#695c78; }
+.growth-deals del { color:#786e83; font-size:12px; }
+.growth-watch { padding:12px; background:#f5effb; border-radius:12px; display:grid; gap:6px; margin:12px 0; }
+.growth-panel button:focus-visible,.growth-panel a:focus-visible,.growth-form input:focus-visible { outline: 3px solid #543786; outline-offset:2px; }
+@media(max-width:650px){.growth-top{grid-template-columns:1fr}.growth-panel{padding:16px}.growth-deals{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}

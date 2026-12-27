@@ -1,7 +1,15 @@
 
 "use client";
 import dynamic from "next/dynamic";
+import localFont from "next/font/local";
 import Link from "next/link";
+import GrowthTools from "./components/GrowthTools";
+import ImageSearch from "./components/ImageSearch";
+import AdSense from "./components/AdSense";
+import { amazonDisclosure } from "../lib/affiliate/amazon";
+import "./components/market.css";
+import { useHomePhotos, HeroPhotos, CategoryPhotos } from "./components/HomePhotos";
+import "./home.css";
 
 import { FormEvent, useState, useEffect, useRef } from "react";
 import type {
@@ -9,8 +17,16 @@ import type {
   SearchResponse,
 } from "../lib/products/types";
 
+const headingFont = localFont({
+  src: "./fonts/playfair-display-latin.woff2",
+  weight: "600 700",
+  variable: "--font-heading",
+  adjustFontFallback: "Times New Roman",
+});
+import { takeTrackingReturn, type TrackingReturn } from "../lib/price-tracking/login-return";
 const RecentSearches = dynamic(() => import("./components/RecentSearches"));
-const ProductGrid = dynamic(() => import("./components/ProductGrid"), {
+const loadGrid = () => import("./components/ProductGrid");
+const ProductGrid = dynamic(loadGrid, {
   loading: () => <section className="live-products" role="status">Loading product results…</section>,
 });
 
@@ -24,6 +40,7 @@ const categories = [
 ];
 
 export default function Home() {
+  const photos = useHomePhotos();
   const [query, setQuery] = useState("");
   const [historyRevision, setHistoryRevision] = useState(0);
   const [searched, setSearched] = useState("");
@@ -59,6 +76,7 @@ export default function Home() {
 
     return () => cancelAnimationFrame(frame);
   }, [searchLoading, searchError, searched]);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [user, setUser] = useState<{
     id: string;
     name: string;
@@ -130,6 +148,8 @@ export default function Home() {
         }
       } catch {
         // Browsing remains available if account information cannot be loaded.
+      } finally {
+        if (!controller.signal.aborted) setSessionLoading(false);
       }
     }
 
@@ -138,14 +158,21 @@ export default function Home() {
   }, []);
 
   const initialSearchHandled = useRef(false);
+  const [trackingReturn, setTrackingReturn] = useState<TrackingReturn | null>(null);
 
   useEffect(() => {
     if (initialSearchHandled.current) return;
 
-    initialSearchHandled.current = true;
-
     const url = new URL(window.location.href);
     const queries = url.searchParams.getAll("q");
+    if (!queries.length && sessionLoading) return;
+    initialSearchHandled.current = true;
+    const pending = takeTrackingReturn();
+    if (!queries.length && user && pending && !searchRequestId.current) {
+      setQuery(pending.query);
+      void runSearch(pending.query, pending);
+      return;
+    }
 
     if (queries.length !== 1) return;
 
@@ -169,14 +196,17 @@ export default function Home() {
 
     setQuery(initialQuery);
     void runSearch(initialQuery);
-  }, []);
+  }, [sessionLoading, user]);
 
-  async function runSearch(value: string) {
+  async function runSearch(value: string, pending: TrackingReturn | null = null) {
     const cleaned = value.trim();
 
     if (cleaned.length < 2 || searchLoading) return;
 
     const requestId = ++searchRequestId.current;
+    setTrackingReturn(pending);
+    // Load the grid while the search API is working.
+    void loadGrid().catch(() => {});
 
     setSearched(cleaned);
     setSearchLoading(true);
@@ -194,6 +224,7 @@ export default function Home() {
           cache: "no-store",
           headers: {
             "X-ShopSplit-Search": "1",
+            "X-ShopSplit-Format": "flat",
           },
         }
       );
@@ -212,7 +243,7 @@ export default function Home() {
       if (requestId === searchRequestId.current) {
         setLiveProducts(
           data.products ??
-          data.results.flatMap(result => result.products)
+          data.results?.flatMap(result => result.products) ?? []
         );
         setSearchMode(data.mode);
         setSearchMessage(data.message ?? "");
@@ -242,7 +273,8 @@ export default function Home() {
 
 
   return (
-    <main className="shell">
+    <main className={`shell shop-home ${headingFont.variable}`}>
+      <AdSense />
       <nav className="nav">
         <a className="brand" href="#" aria-label="ShopSplit home">
           <span className="brand-mark"><img src="/shopsplit-logo.svg" alt="" width={54} height={54} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} /></span>
@@ -253,11 +285,18 @@ export default function Home() {
         </a>
 
         <div className="shop-nav-actions">
+          <div className="home-links">
+          <Link className="shop-nav-wallet nav-deals" href="/deals/today" prefetch={false}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>
+            Today’s Deals
+          </Link>
           <Link className="shop-nav-wallet" href="/price-tools" prefetch={false}>Price tools</Link>
+          <Link className="shop-nav-wallet" href="/gifting" prefetch={false}>Gifting</Link>
           <Link className="shop-nav-wallet" href="/gift-cards" prefetch={false}>Gift cards</Link>
           <Link className="shop-nav-wallet" href={user ? "/wallet" : "#rewards"} prefetch={false}>
             SplitCoins
           </Link>
+          </div>
 
           {user ? (
             <details
@@ -308,28 +347,32 @@ export default function Home() {
       </nav>
 
       <section className="hero">
-        <p className="eyebrow">SHOP SMARTER. SAVE MORE.</p>
-
-        <h1>
-          One search.<br />
-          Endless shopping possibilities.
-        </h1>
+        <div className="hero-heading">
+          <HeroPhotos photos={photos} />
+          <p className="eyebrow">SHOP SMARTER. SAVE MORE.</p>
+          <h1>
+            One search. <em>More savings.</em>
+          </h1>
+        </div>
 
         <p className="hero-copy">
-          Find your favourite products and compare shopping
-          options in one place.
+          Compare prices across stores and find the best deal for you.
         </p>
 
         <form className="search" onSubmit={submitSearch}>
-          <span className="search-icon">⌕</span>
+          <span className="search-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span>
 
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search headphones, shoes, skincare..."
+            placeholder="Search products or brands"
             aria-label="Search for a product" minLength={2} maxLength={150} autoComplete="off"
           />
 
+          <ImageSearch disabled={searchLoading} onSelect={value => {
+            setQuery(value);
+            void runSearch(value);
+          }} />
           <button type="submit" disabled={searchLoading || query.trim().length < 2}>
             {searchLoading ? "Searching..." : "Compare prices"} <span aria-hidden="true">→</span>
           </button>
@@ -361,6 +404,16 @@ export default function Home() {
         </div>
       </section>
 
+      {!searched && !searchLoading && <CategoryPhotos photos={photos} />}
+      <nav className="discovery" aria-label="Shopping resources">
+        <Link href="/compare/iphone-17-vs-galaxy-s26" prefetch={false}>Compare phones</Link>
+        <Link href="/best/phones-under-15000">Buying guides</Link>
+        <Link href="/price-tools#calculators">Calculators</Link>
+      </nav>
+      {!searched && <GrowthTools disabled={searchLoading} onSearch={value => {
+        setQuery(value);
+        void runSearch(value);
+      }} />}
       {searchLoading && (
         <p
           role="status"
@@ -393,8 +446,12 @@ export default function Home() {
 
       {!searchLoading && !searchError && searched && (
         <>
+          <p className="product-data-message">{amazonDisclosure}</p>
           {searchMode === "live" && liveProducts.length > 0 ? (
             <ProductGrid
+              trackingReturn={trackingReturn}
+              signedIn={Boolean(user)}
+              sessionLoading={sessionLoading}
               key={searched}
               products={liveProducts}
               query={searched}
@@ -424,7 +481,7 @@ export default function Home() {
                         className="store-button"
                         href={link.url}
                         target="_blank"
-                        rel="noopener noreferrer"
+                        rel={link.store === "Amazon" ? "sponsored noopener noreferrer" : "noopener noreferrer"}
                       >
                         Search on {link.store} &rarr;
                       </a>
@@ -442,7 +499,7 @@ export default function Home() {
       <section id="rewards" className="shop-rewards">
         <div>
           <h2>SplitCoins wallet</h2>
-          <p>Track your balance and explore <Link href="/referrals">referral rewards</Link>. Redemption is coming soon.</p>
+          <p>Track your balance and explore <Link href="/referrals" prefetch={false}>referral rewards</Link>. Redemption is coming soon.</p>
         </div>
         <Link className="account-action" href="/wallet" prefetch={false}>View wallet</Link>
       </section>
@@ -498,6 +555,7 @@ export default function Home() {
           marginTop: "16px",
           fontSize: "13px"
         }}>
+          <a href="/about" style={{ color: "inherit" }}>About &amp; shopping guide</a>
           <a href="/privacy" style={{
             color: "inherit",
             textDecoration: "none"

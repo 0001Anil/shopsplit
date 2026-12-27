@@ -1,0 +1,26 @@
+﻿# ShopSplit gifting with Cuelinks
+
+The local checkout includes wallet work ahead of [GitHub main at review](https://github.com/0001Anil/shopsplit/commit/7990ad06481f83d54bfd185f354873ff35165e9e). The gifting page uses complete network-generated links independently of the Amazon converter. Keep this change together with the wallet, auth, worker and database dependencies.
+
+## Campaign scope
+
+[Cuelinks IGP terms](https://www.cuelinks.com/campaigns/indian-gifts-portal-affiliate-program) list India, a one-day cookie, deep links, five Sub IDs, cashback and rewards. Only use Cuelinks codes or generic codes on IGP. No resale, bulk buying, PPC, brand bidding or Meta ads. Validation is listed as 45 days from the following month and payment 60 days after validation. Recheck dashboard terms before launch. Publisher commission is distinct from shopper rewards.
+
+No IGP-specific product feed license or iframe permission was verified. The cards use editorial examples and open top-level destinations. Obtain written display rights and feed availability before using prices or images. Prior [Admitad research](https://www.admitad.com/en-in/store/offers/igp-cps-ww/) is for a separate program.
+
+## Staged activation
+
+1. Register the ShopSplit website channel and confirm IGP approval. Generate long, unshortened deep links in the Cuelinks dashboard. Use one per category and leave the first Sub ID empty. Check the tracking host and final IGP destination manually. Never paste API credentials into links.
+2. In local .dev.vars or staging Worker bindings, set IGP_LINK_HOST to the exact lowercase tracking hostname and IGP_ENABLED to true. Supply complete HTTPS URLs for IGP_LINK_FLOWERS, IGP_LINK_CAKES, IGP_LINK_PERSONALISED, IGP_LINK_PLANTS, IGP_LINK_HAMPERS and IGP_LINK_CHOCOLATES. Omit unavailable categories. URL checks cannot prove ownership or destination.
+3. With IGP_COINS_PER_100 absent, the page uses direct affiliate links without rewards. Confirm desktop and mobile tracking in Cuelinks. Set IGP_ENABLED to false to stop new traffic.
+4. For reward staging, apply database/migrations/05401-igp.sql followed by 05402-igp-pending.sql (once each) to the same staging D1 binding as wallets after 05101 and 05301. Set CUELINKS_API_KEY as a Worker secret, IGP_CAMPAIGN_ID and IGP_CHANNEL_ID as the numeric IDs from your account. Verify five-minute cron execution and API access in the INR account.
+5. Set IGP_COINS_PER_100 only after choosing the business rate. ShopSplit uses 200, giving 2 coins per rupee of validated commission. At 25 paise per coin this returns half the commission before rounding. Confirm the active gift-card policy uses 25 paise and allows redemption before launch. Supported integers are 1 through 200 SplitCoins per 100 rupees of validated publisher commission. The rate is saved at click time. Each transaction rounds down to whole coins. A nonempty invalid rate disables links. Only enable rewards on unshortened links confirmed to accept the LinkKit subid parameter (reported as sub_id by the transactions API). Check a signed-in click, the redirect destination and the exact 32-character Sub ID in reports. Guests go to login. Verify an authorized test transaction with Cuelinks before enabling customer rewards.
+6. Run node tests/igp.mjs, node tests/cuelinks.mjs and npm run build. Verify the worker separately in staging. No production migration or deployment is part of local setup.
+
+## Reconciliation and operations
+
+The Worker scheduled every five minutes reads the authenticated [Cuelinks transactions API](https://developers.cuelinks.com/docs/reference/transactions). No public postback is needed. Keep API access and both IDs configured when disabling new links so existing orders continue settling. Do not rotate campaign or channel IDs while orders are outstanding without arranging a backfill for the previous IDs.
+
+The first sync looks back seven days. Subsequent runs overlap the last successful cursor by one hour. Monitor igp_sync.since (epoch milliseconds) and Worker errors. Investigate a cursor older than 20 minutes. If initial access was delayed, seed the campaign cursor before the earliest affected click. More than 2,000 results per run requires a smaller backfill window or a larger processing budget. Review unmatched Sub IDs and compare the wallet against Cuelinks reports before launch and regularly thereafter.
+
+Only INR transactions with matching campaign, channel and stored click qualify. A reported pending commission generates non-spendable pending points. The [Cuelinks earnings definitions](https://developers.cuelinks.com/docs/reference/reports/earnings) identify validated as advertiser approval. Validated, payable, invoice_raised and paid all count as confirmed. Rejections remove pending or confirmed points. Missing commission amounts are skipped until a priced update arrives. This credits before payout and exposes ShopSplit to subsequent reversals. Corrections use updated_at and the existing reward_transactions history and splitcoin_debts mechanism. Keep clicks for reconciliation and establish a retention schedule before launch. A commission with an unexpected format blocks cursor advancement for investigation. Never log API keys or raw transaction payloads.

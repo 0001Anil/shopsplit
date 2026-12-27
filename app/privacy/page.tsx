@@ -1,3 +1,4 @@
+import BackNav from "../components/BackNav";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -17,12 +18,12 @@ export default function PrivacyPage() {
       color: "#29243b",
       lineHeight: 1.8
     }}>
-      <Link href="/" style={{ color: "#9575cd" }}>
-        Back to ShopSplit
-      </Link>
+      <BackNav><Link href="/" style={{ color: "#9575cd" }}>
+        ShopSplit
+      </Link></BackNav>
 
       <h1>Privacy Policy</h1>
-      <p>Last updated: 22 December 2026</p>
+      <p>Last updated: 26 December 2026</p>
 
       <h2>1. Introduction</h2>
       <p>
@@ -37,6 +38,7 @@ export default function PrivacyPage() {
         <li>Account and authentication information.</li>
         <li>Basic Google profile information when you use Google sign-in.</li>
         <li>Product search queries and technical request information.</li>
+        <li>For image searches, your browser previews the photo locally. When you select Find matches, ShopSplit forwards a resized copy to SerpApi for Google Lens processing. ShopSplit does not save the photo in your account. Selecting a match starts a text search subject to your search history settings.</li>
         <li>Account activity and reward wallet records, where applicable.</li>
       </ul>
 
@@ -63,6 +65,21 @@ export default function PrivacyPage() {
         and support account security.
       </p>
 
+      <h3>Advertising and your choices</h3>
+      <p>
+        Where we display Google AdSense ads, Google and its advertising partners
+        may collect IP addresses, device identifiers and browsing information
+        through cookies or web beacons to deliver and measure ads and prevent fraud.
+        Depending on your choices, they may personalise ads based on visits to
+        this and other websites. Learn{" "}
+        <a href="https://policies.google.com/technologies/partner-sites">how Google uses data</a>
+        {" "}or manage personalised ads in{" "}
+        <a href="https://myadcenter.google.com/">My Ad Center</a>.
+        You can also block or clear cookies in your browser, which may sign you out.
+      </p>
+
+      <h3>Public price reports</h3>
+      <p>We use matching retailer listings from shopping searches to build price histories and member reports. These records contain a catalogue model, store, price and observation time. They exclude account details, search terms and watchlists. We use account IDs to check membership.</p>
       <h2>6. Third-Party Services</h2>
       <p>
         ShopSplit uses services including Google, Supabase,
@@ -73,11 +90,19 @@ export default function PrivacyPage() {
       </p>
 
       <h2>7. Retailer and Affiliate Links</h2>
+      <p>As an Amazon Associate I earn from qualifying purchases. When you follow an Amazon.in link, Amazon receives our tracking ID and, for searches, the product keywords in the link. Amazon may use cookies to attribute purchases.</p>
       <p>
         ShopSplit may provide links to third-party retailers.
         These websites operate under their own privacy policies.
         Eligible affiliate links may generate a commission for
         ShopSplit.
+      </p>
+
+      <p>
+        When IGP rewards are enabled, we associate a random click ID with
+        your signed-in account, gift category and click time. Cuelinks
+        receives that ID so we can match transactions and adjust SplitCoins
+        for confirmed purchases or reversals.
       </p>
 
       <h2>8. Data Security</h2>

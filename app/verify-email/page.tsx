@@ -1,6 +1,7 @@
 ﻿
 "use client";
 
+import BackNav from "../components/BackNav";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
@@ -162,9 +163,9 @@ function VerifyEmail() {
     <main className="verification-page">
       <div className="verification-card">
 
-        <div className="brand">
+        <BackNav><div className="brand">
           Shop<span>Split</span>
-        </div>
+        </div></BackNav>
 
         <p className="tagline">Compare before you buy</p>
 

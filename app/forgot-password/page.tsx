@@ -1,6 +1,7 @@
 
 "use client";
 
+import BackNav from "../components/BackNav";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -54,9 +55,9 @@ export default function ForgotPasswordPage() {
     <main className="forgot-screen">
       <div className="forgot-card">
 
-        <Link href="/" className="forgot-brand">
+        <BackNav><Link href="/" className="forgot-brand">
           Shop <span>Split</span>
-        </Link>
+        </Link></BackNav>
 
         <p className="forgot-tagline">
           Compare before you buy

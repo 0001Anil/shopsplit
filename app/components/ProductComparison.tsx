@@ -200,6 +200,7 @@ export default function ProductComparison({
             </div>
 
             <p className="affiliate-disclosure">
+              As an Amazon Associate I earn from qualifying purchases.{" "}
               ShopSplit may earn a commission from qualifying
               purchases through eligible affiliate links.
               Seller offers are ranked by listed price,
@@ -264,7 +265,7 @@ export default function ProductComparison({
                         target="_blank"
                         rel="noopener noreferrer sponsored"
                       >
-                        Visit store &rarr;
+                        {seller.isAffiliate ? "Visit store (affiliate)" : "Visit store"} &rarr;
                       </a>
                     )}
                   </div>

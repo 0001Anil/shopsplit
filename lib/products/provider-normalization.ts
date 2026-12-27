@@ -1,5 +1,7 @@
 import type { Product } from "./types";
 import { validateCachedProducts } from "./product-validation";
+import { amazonDestination, isAmazonIndia } from "../affiliate/amazon";
+import { amazonPrice } from "./amazon-price";
 
 function isRecord(
   value: unknown
@@ -109,7 +111,19 @@ export function normalizeShoppingResponse(
 
     if (!title || !store) continue;
 
-    // Amazon live data remains disabled.
+    if (isAmazonIndia(store)) {
+      const url = amazonDestination(title, item.link, item.product_link);
+      products.push({
+        id: "amazon-" + (cleanString(item.product_id, 200) ?? String(index)),
+        store: "Amazon.in", title, url, currency: "INR",
+        price: amazonPrice(item.extracted_price, item.price),
+        originalPrice: null, inStock: null, rating: null,
+        reviewCount: null, image: null, brand: null, category: null,
+        lastUpdated: updatedAt
+      });
+      continue;
+    }
+    // Other marketplaces are outside the India programme.
     if (/amazon/i.test(store)) continue;
 
     const url =
@@ -128,16 +142,19 @@ export function normalizeShoppingResponse(
         ? item.extracted_price
         : null;
 
-    const productId =
-      cleanString(item.product_id, 200) ??
-      String(index);
+    // A search result position is not a stable product identifier.
+    const productId = cleanString(item.product_id, 200);
+    const oldPriceText = cleanString(item.old_price, 200);
+    const originalPrice = price !== null && typeof item.extracted_old_price === "number"
+      && Number.isFinite(item.extracted_old_price) && item.extracted_old_price > price
+      && oldPriceText?.includes("₹") ? item.extracted_old_price : null;
 
     products.push({
-      id: `serpapi-${productId}`,
+      id: productId ? `serpapi-${productId}` : `serpapi-untrackable-${index}`,
       store,
       title,
       price,
-      originalPrice: null,
+      originalPrice,
       currency: "INR",
       rating: safeRating(item.rating),
       reviewCount: safeReviewCount(item.reviews),

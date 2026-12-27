@@ -22,7 +22,7 @@ export async function createDetailsCacheKey(
     .map(byte => byte.toString(16).padStart(2, "0"))
     .join("");
 
-  return `${provider}:details:in:v1:${hash}`;
+  return `${provider}:details:in:v2:${hash}`;
 }
 
 export async function getCachedProductDetails(

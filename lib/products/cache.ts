@@ -12,7 +12,7 @@ export function createCacheKey(
   query: string,
   provider: string
 ): string {
-  return `${provider}:in:v1:${normalizeQuery(query)}`;
+  return `${provider}:in:v2:${normalizeQuery(query)}`;
 }
 
 export async function getCachedProducts(

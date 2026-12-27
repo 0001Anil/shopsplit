@@ -1,4 +1,5 @@
 "use client";
+import BackNav from "../components/BackNav";
 import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 
 import { useState, useEffect, useRef } from "react";
@@ -18,6 +19,8 @@ type Watch = {
   image_url: string | null;
   product_url: string;
   initial_price: number;
+  latest_price: number | null;
+  latest_observed_at: number | null;
   target_price: number;
   currency: string;
   active: number;
@@ -39,6 +42,8 @@ function isWatch(value: unknown): value is Watch {
     typeof item.initial_price === "number" &&
     Number.isFinite(item.initial_price) &&
     item.initial_price >= 0 &&
+    (item.latest_price === null || (typeof item.latest_price === "number" && Number.isFinite(item.latest_price) && item.latest_price > 0)) &&
+    (item.latest_observed_at === null || (typeof item.latest_observed_at === "number" && Number.isSafeInteger(item.latest_observed_at) && item.latest_observed_at > 0)) &&
     typeof item.target_price === "number" &&
     Number.isFinite(item.target_price) &&
     item.target_price > 0 &&
@@ -286,7 +291,7 @@ function PriceTrackingContent({
   return (
     <main className="price-watchlist-page">
       <header className="price-watchlist-header">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/dashboard">My Dashboard</Link>
       </header>
 
@@ -398,6 +403,14 @@ function PriceTrackingContent({
                       </div>
                     </div>
 
+                    <div className="growth-watch">
+                      {historyEnabled && item.latest_price !== null && item.latest_observed_at !== null ? <>
+                        <strong>Latest recorded: {money(item.latest_price)}</strong>
+                        <small>{new Date(item.latest_observed_at).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"})} IST · not a live quote</small>
+                        <span>{item.latest_price <= item.target_price ? "Last observation reached your target" : money(item.latest_price-item.target_price)+" above target"}</span>
+                      </> : <small>No recent recorded price available. Search again to check retailer listings.</small>}
+                      <Link href={"/?q="+encodeURIComponent(item.title.slice(0,150))}>Check current listings →</Link>
+                    </div>
                     <label>
                       Edit target price (INR)
                       <input

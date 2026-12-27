@@ -1,3 +1,5 @@
+import BackNav from "../components/BackNav";
+import "../account.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -89,7 +91,7 @@ export default async function AdminPage({ searchParams }: {
   return (
     <main className="shell dashboard-page admin-page">
       <nav className="wishlist-nav" aria-label="Administration navigation">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/profile">My account</Link>
       </nav>
 

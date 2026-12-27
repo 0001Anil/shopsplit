@@ -18,7 +18,7 @@ async function readResponse(response: Response) {
   return raw as Record<string, unknown>;
 }
 
-export function useWishlist() {
+export function useWishlist(enabled = true) {
   const [items, setItems] = useState<SavedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -28,6 +28,13 @@ export function useWishlist() {
   const mutationLock = useRef(false);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (!enabled) {
+      setItems([]);
+      setAuthenticated(false);
+      setLoading(false);
+      setError("");
+      return false;
+    }
     setLoading(true);
     setError("");
 
@@ -76,7 +83,7 @@ export function useWishlist() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -1,3 +1,5 @@
+import BackNav from "../../components/BackNav";
+import "../../account.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -25,7 +27,7 @@ export default async function ProfileSettingsPage() {
   return (
     <main className="shell dashboard-page settings-page">
       <nav className="wishlist-nav" aria-label="Settings navigation">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/profile">My account</Link>
       </nav>
 

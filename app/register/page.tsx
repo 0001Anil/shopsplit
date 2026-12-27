@@ -1,6 +1,7 @@
 
 "use client";
 
+import BackNav from "../components/BackNav";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { startGoogleLogin } from "../../lib/supabase/google-login";
@@ -93,9 +94,9 @@ export default function RegisterPage() {
   return (
     <main className="register-page">
       <div className="register-card">
-        <Link href="/" className="brand">
+        <BackNav><Link href="/" className="brand">
           Shop<span>Split</span>
-        </Link>
+        </Link></BackNav>
 
         <p className="tagline">Compare before you buy</p>
 

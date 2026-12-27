@@ -45,7 +45,7 @@ export async function getGiftcardPolicy(db: D1Database): Promise<GiftcardPolicy>
     SELECT id, sales_enabled, earn_per_100, redeem_paise, redeem_percent, hold_days, welcome_coins, referral_coins
     FROM giftcard_policy ORDER BY id DESC LIMIT 1
   `).first<GiftcardPolicy>() ?? {
-    id: 0, sales_enabled: 0, earn_per_100: 0, redeem_paise: 0, redeem_percent: 0,
+    id: 0, sales_enabled: 0, earn_per_100: 0, redeem_paise: 25, redeem_percent: 0,
     hold_days: 7, welcome_coins: 0, referral_coins: 0,
   };
 }

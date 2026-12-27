@@ -1,5 +1,7 @@
 "use client";
 
+import BackNav from "../components/BackNav";
+import "../account.css";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -163,7 +165,7 @@ export default function WishlistPage() {
   return (
     <main className="shell wishlist-page">
       <nav className="wishlist-nav">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/">Continue shopping</Link>
       </nav>
 

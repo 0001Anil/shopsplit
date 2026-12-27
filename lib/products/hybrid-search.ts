@@ -7,6 +7,7 @@ import type {
 
 import { searchSerpApi } from "./providers/serpapi";
 import { recordPriceObservations } from "../price-tracking/observations";
+import { recordPublicPrices } from "./public-prices";
 import { getCachedProducts, saveCachedProducts, normalizeQuery } from "./cache";
 import { createFallbackResponse, getFallbackLinks, type FallbackReason } from "./fallback";
 import { checkRateLimit, SEARCH_LIMITS } from "./search-rate-limit";
@@ -183,6 +184,7 @@ export async function searchHybridProducts(
       try {
         if (await priceHistoryAvailable()) {
           await recordPriceObservations(db, result.data);
+          await recordPublicPrices(db, result.data);
         }
       } catch {
         console.warn("Price observation recording failed.");

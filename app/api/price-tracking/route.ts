@@ -97,19 +97,28 @@ export async function GET(request: Request) {
       }, 401);
     }
 
+    const includeHistory = new URL(request.url).searchParams.get("include") === "targets" && await priceHistoryAvailable();
     const result = await auth.db.prepare(`
-      SELECT id, product_id, retailer, title,
+      SELECT w.id, w.product_id, w.retailer, w.title,
              image_url, product_url, initial_price,
-             target_price, currency, active,
-             notifications_enabled, created_at, updated_at
-      FROM price_watches
+             target_price, w.currency, active,
+             notifications_enabled, w.created_at, w.updated_at,
+             ${includeHistory ? "o.price" : "NULL"} AS latest_price,
+             ${includeHistory ? "o.observed_at" : "NULL"} AS latest_observed_at
+      FROM price_watches w
+      ${includeHistory ? `LEFT JOIN price_observations o ON o.id = (
+        SELECT latest.id FROM price_observations latest
+        WHERE latest.product_id = w.product_id AND latest.retailer = w.retailer
+          AND latest.currency = w.currency AND latest.source IN ('serpapi', 'serper')
+          AND latest.price > 0 AND latest.observed_at BETWEEN 1 AND unixepoch() * 1000
+        ORDER BY latest.observed_at DESC LIMIT 1
+      )` : ""}
       WHERE user_id = ?
-      ORDER BY created_at DESC
+      ORDER BY w.created_at DESC
       LIMIT 50
     `).bind(auth.userId).all();
 
-    const includeTargets = new URL(request.url).searchParams.get("include") === "targets";
-    const targetHits = includeTargets && await priceHistoryAvailable()
+    const targetHits = includeHistory
       ? await getTargetHits(auth.db, auth.userId)
       : undefined;
 

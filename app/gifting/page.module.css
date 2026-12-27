@@ -1,0 +1,31 @@
+.page a { color: #513974; }
+.page p { font-size: 14px; line-height: 1.6; color: #584c69; }
+.page h2 { margin: 32px 0 0; font-size: 22px; }
+.banner { position: relative; overflow: hidden; padding-right: 26%; }
+.banner::after {
+  content: "🎁";
+  position: absolute;
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%) rotate(10deg);
+  font-size: clamp(45px, 11vw, 122px);
+}
+.banner p:first-child { font-size: 11px; }
+.banner p:last-child { margin-bottom: 0; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 16px;
+  margin: 20px 0 28px;
+}
+.grid article { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; border-radius: 22px; }
+.grid span { font-size: 42px; }
+.grid h3 { margin: 18px 0 0; }
+.grid p { margin: 6px 0 22px; }
+.grid small, .grid a { margin-top: auto; font-weight: 600; font-size: 13px; }
+.grid a { background: white; border-radius: 25px; padding: 14px 20px; text-decoration: none; }
+.grid form { margin-top: auto; }
+.grid button { cursor: pointer; border: none; color: #513974; background: white; border-radius: 25px; padding: 14px 20px; font-weight: 600; }
+.page summary { cursor: pointer; }
+.grid a:hover, .grid button:hover { text-decoration: underline; }
+.page a:focus-visible { outline: 3px solid #513974; outline-offset: 3px; }

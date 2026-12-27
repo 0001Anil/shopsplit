@@ -2,10 +2,13 @@
 
 import "./track-price.css";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { Product } from "../../lib/products/types";
 
 type Props = {
+  onResume?: () => void;
+  signedIn: boolean;
+  onLoginRequired: () => void;
   product: Product;
   query: string;
   tracked: boolean;
@@ -15,6 +18,9 @@ type Props = {
 };
 
 export default function TrackPriceButton({
+  onResume,
+  signedIn,
+  onLoginRequired,
   product,
   query,
   tracked,
@@ -27,8 +33,16 @@ export default function TrackPriceButton({
   const [loading, setLoading] = useState(false);
 
   const [message, setMessage] = useState("");
-  const [loginRequired, setLoginRequired] = useState(false);
   const lock = useRef(false);
+  const control = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!onResume || restored.current || !signedIn || statusLoading || !control.current) return;
+    restored.current = true;
+    onResume();
+    if (!tracked) openForm();
+    control.current.scrollIntoView({ block: "center" });
+  }, [onResume, signedIn, statusLoading, tracked]);
 
   if (
     typeof product.price !== "number" ||
@@ -39,15 +53,16 @@ export default function TrackPriceButton({
   }
 
   function openForm() {
+    if (!signedIn) return onLoginRequired();
     setTargetPrice(
       String(Math.max(1, Math.floor(product.price! * 0.9)))
     );
     setMessage("");
-    setLoginRequired(false);
     setExpanded(true);
   }
 
   async function saveWatch() {
+    if (!signedIn) return onLoginRequired();
     if (lock.current) return;
 
     const price = Number(targetPrice);
@@ -65,7 +80,6 @@ export default function TrackPriceButton({
     lock.current = true;
     setLoading(true);
     setMessage("");
-    setLoginRequired(false);
 
     try {
       const response = await fetch("/api/price-tracking", {
@@ -92,8 +106,8 @@ export default function TrackPriceButton({
           : {};
 
       if (response.status === 401) {
-        setLoginRequired(true);
-        setMessage("Please log in to track prices.");
+        setExpanded(false);
+        onLoginRequired();
         return;
       }
 
@@ -119,7 +133,7 @@ export default function TrackPriceButton({
   }
 
   return (
-    <div className="price-track-control">
+    <div ref={control} className="price-track-control">
       <button
         type="button"
         className="price-track-button"
@@ -197,9 +211,6 @@ export default function TrackPriceButton({
         </p>
       )}
 
-      {loginRequired && (
-        <a href="/login">Log in to continue</a>
-      )}
     </div>
   );
 }

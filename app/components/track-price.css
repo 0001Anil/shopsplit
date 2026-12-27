@@ -1,5 +1,30 @@
 /* Phase 50: Price Tracking */
 
+.track-login {
+  margin: auto;
+  width: min(390px, 90vw);
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  color: #271d39;
+}
+
+.track-login::backdrop { background: rgb(25 15 45 / 48%); }
+.track-login h2 { margin: 0; font-size: 21px; }
+.track-login p { margin: 12px 0 22px; line-height: 1.5; }
+.track-login form { display: flex; justify-content: flex-end; gap: 12px; }
+.track-login button, .track-login a {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font: inherit;
+  cursor: pointer;
+  background: #f4effa;
+  color: #513679;
+  text-decoration: none;
+}
+.track-login a { background: #69419d; color: white; }
+
 .price-track-control {
   width: 100%;
   display: flex;

@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { sale, saleSQL } from "../lib/affiliate/cuelinks.ts";
+import { trackedLink, rewardRate, categoryLink } from "../lib/affiliate/igp.ts";
+
+assert.equal(rewardRate({IGP_COINS_PER_100:"100"}), 0);
+const example = "https://linksredirect.com/?cid=344473&subid=shopsplittest001&source=linkkit&url=https%3A%2F%2Fwww.igp.com%2Fchocolates";
+const base = example.replace("&subid=shopsplittest001", "");
+assert.equal(trackedLink(base, "shopsplittest001"), example);
+const config = { IGP_ENABLED:"true", IGP_LINK_HOST:"linksredirect.com", IGP_LINK_CHOCOLATES:base,
+  IGP_COINS_PER_100:"50", IGP_CHANNEL_ID:"3", IGP_CAMPAIGN_ID:"12", CUELINKS_API_KEY:"fixture" };
+assert.equal(categoryLink(config,"CHOCOLATES"),base);
+assert.equal(categoryLink({...config,IGP_LINK_CHOCOLATES:example},"CHOCOLATES"),null);
+const db = new DatabaseSync(":memory:");
+db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY);
+  CREATE TABLE wallets(user_id TEXT PRIMARY KEY, available_points INTEGER, pending_points INTEGER, updated_at TEXT);
+  CREATE TABLE splitcoin_debts(user_id TEXT PRIMARY KEY,points INTEGER);
+  INSERT INTO users VALUES('u');
+  INSERT INTO wallets VALUES('u',0,3,NULL);`);
+for(const file of ["05101-splitcoins-wallet","05401-igp","05402-igp-pending"])
+  db.exec(readFileSync("database/migrations/"+file+".sql","utf8"));
+const row = {id:1,campaign_id:12,channel_id:3,sub_id:"a".repeat(32),currency:"INR",status:"paid",
+  user_commission:"51.99",updated_at:"2026-01-01T00:00:00Z"};
+db.prepare("INSERT INTO igp_clicks(id,user_id,category,rate,campaign) VALUES(?,'u','CAKES',50,12)").run(row.sub_id);
+const balance = () => db.prepare("SELECT available_points FROM wallets").get().available_points;
+function apply(day, changes={}) {
+  db.prepare(saleSQL).run(...sale({...row,...changes,updated_at:new Date(day*86400000).toISOString()},12,3));
+}
+assert.equal(sale(row,12,4),null);
+assert.equal(sale(row,11,3),null);
+assert.throws(()=>sale({...row,currency:"USD"},12,3));
+const pending = () => db.prepare("SELECT pending_points FROM wallets").get().pending_points;
+apply(1,{status:"pending"});
+apply(1,{status:"pending"});
+assert.equal(pending(),28);
+assert.equal(db.prepare("SELECT status FROM reward_transactions").get().status,"pending");
+apply(2,{sub_id:"b".repeat(32)});
+assert.equal(balance(),0);
+apply(2,{status:"validated"});
+assert.equal(balance(),25);
+assert.equal(pending(),3);
+assert.equal(db.prepare("SELECT status FROM reward_transactions").get().status,"approved");
+apply(3);
+apply(3);
+apply(2,{status:"rejected"});
+assert.equal(balance(),25);
+apply(4,{user_commission:"40.00"});
+assert.equal(balance(),20);
+db.exec("UPDATE wallets SET available_points=5");
+apply(5,{status:"rejected"});
+apply(5,{status:"rejected"});
+assert.equal(balance(),0);
+assert.equal(db.prepare("SELECT points FROM splitcoin_debts").get().points,15);
+assert.equal(db.prepare("SELECT status FROM reward_transactions").get().status,"rejected");
+apply(6);
+assert.equal(balance(),10);
+assert.equal(db.prepare("SELECT count(*) n FROM reward_transactions").get().n,1);
+assert.equal(rewardRate({...config, IGP_COINS_PER_100:"200"}),200);
+assert.equal(rewardRate({...config, IGP_COINS_PER_100:"201"}),0);
+const click = "c".repeat(32);
+db.prepare("INSERT INTO igp_clicks(id,user_id,category,rate,campaign) VALUES(?,'u','CAKES',200,12)").run(click);
+const before = balance();
+const update = (day,status,user_commission) => apply(day,{id:3,sub_id:click,status,user_commission});
+update(1,"pending","74.20");
+assert.equal(pending(),151);
+update(2,"pending","75.00");
+assert.equal(pending(),153);
+update(3,"rejected",null);
+assert.equal(pending(),3);
+assert.equal(balance(),before);
+update(4,"pending","75.00");
+update(5,"validated","70.00");
+assert.equal(pending(),3);
+assert.equal(balance(),before+140);
+update(6,"payable","70.00");
+update(7,"invoice_raised","70.00");
+update(8,"paid","70.00");
+assert.equal(balance(),before+140);
+update(9,"rejected",null);
+assert.equal(balance(),before);
+for (const [day, commission, coins] of [[7,"100.00",200],[8,"74.20",148],[9,"0.50",1],[10,"0.49",0]]) {
+  apply(day,{id:2,sub_id:click,user_commission:commission});
+  assert.equal(balance()-before,coins);
+}
+const {getGiftcardPolicy,quoteGiftcard} = await import("../lib/giftcards/config.ts");
+const policy = await getGiftcardPolicy({prepare:()=>({first:async()=>null})});
+assert.equal(policy.redeem_paise,25);
+assert.equal(quoteGiftcard(10000,200,true,{...policy,redeem_percent:50}).due,5000);
+db.close();

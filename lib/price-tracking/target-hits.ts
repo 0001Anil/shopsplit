@@ -19,7 +19,7 @@ export async function getTargetHits(db: D1Database, userId: string, now = Date.n
       WHERE latest.product_id = w.product_id
         AND latest.retailer = w.retailer
         AND latest.currency = w.currency
-        AND latest.source = 'serpapi'
+        AND latest.source IN ('serpapi', 'serper')
         AND latest.observed_at BETWEEN MAX(w.created_at, w.updated_at, ?2) AND ?3
       ORDER BY latest.observed_at DESC
       LIMIT 1

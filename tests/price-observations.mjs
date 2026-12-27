@@ -22,6 +22,9 @@ const db = {
     return {
       bind(...params) {
         return {
+          async all() {
+            return { results: sqlite.prepare(sql).all(...params) };
+          },
           async run() {
             const result = sqlite.prepare(sql).run(...params);
             return {
@@ -172,7 +175,23 @@ try {
     assert.equal(count(), 5);
   });
 
-  console.log("\nALL 11 OBSERVATION TESTS PASSED");
+  await test("Serper observations retain their source", async () => {
+    addWatch("watch-5", "user-1", "serpapi-123", "Test Retailer");
+    await recordPriceObservations(db, [product({ id: "serpapi-123" })], now, "serper");
+    assert.equal(sqlite.prepare(
+      "SELECT source FROM price_observations WHERE product_id = 'serpapi-123'"
+    ).get().source, "serper");
+  });
+
+  await test("100 results use one observation statement", async () => {
+    let statements=0;
+    const tracked={prepare(query){statements++;return db.prepare(query)}};
+    const result=await recordPriceObservations(tracked,Array.from({length:100},(_,i)=>product({id:"unknown-"+i})),now);
+    assert.equal(statements,1);
+    assert.equal(result.eligible,100);
+    assert.equal(result.recorded,0);
+  });
+  console.log(`\nALL ${passed} OBSERVATION TESTS PASSED`);
   console.table(
     sqlite.prepare(`
       SELECT product_id, retailer, price, currency, source

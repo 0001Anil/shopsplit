@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { PriceField } from "./RangeField";
 import {
   compareWithHistory, formatPaise, indiaDate, isPriceDate, parseRupees,
   type DailyPrice,
@@ -46,8 +47,8 @@ export default function DiscountChecker({ initialPrice }: { initialPrice: string
       <p>Use prices from the same retailer, product variant and purchase conditions. The checker uses the prices you enter.</p>
       <form onSubmit={check} onChange={() => { setReport(null); setError(""); }}>
         <div className="price-tools-fields">
-          <label>Today’s listed price (₹)<input name="current" inputMode="decimal" maxLength={24} defaultValue={initialPrice} /></label>
-          <label>Displayed MRP (₹, optional)<input name="mrp" inputMode="decimal" maxLength={24} /></label>
+          <PriceField name="current" label="Today’s listed price (₹)" initial={initialPrice}/>
+          <PriceField name="mrp" label="Displayed MRP (₹, optional)" />
         </div>
         <label className="price-tools-history-input">Earlier prices (optional)
           <textarea name="prices" rows={4} maxLength={5000} aria-describedby="history-format" placeholder="YYYY-MM-DD 3299" />

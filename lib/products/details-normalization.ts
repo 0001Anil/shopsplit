@@ -6,6 +6,8 @@ import type {
 import {
   isValidSellerOffer
 } from "./details-validation";
+import { amazonDestination, isAmazonIndia } from "../affiliate/amazon";
+import { amazonPrice } from "./amazon-price";
 
 function isRecord(
   value: unknown
@@ -133,6 +135,16 @@ export function normalizeProductDetailsResponse(
       200
     );
 
+    if (name && isAmazonIndia(name)) {
+      const label = cleanString(store.title, 1000) ?? title;
+      sellers.push({
+        store: "Amazon.in", title: label, url: amazonDestination(label, store.link),
+        price: amazonPrice(store.extracted_price, store.price),
+        totalPrice: amazonPrice(store.extracted_total_price, store.total_price),
+        currency: "INR", inStock: null
+      });
+      continue;
+    }
     if (!name || /amazon/i.test(name)) {
       continue;
     }

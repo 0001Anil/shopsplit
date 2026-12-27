@@ -1,6 +1,7 @@
 
 "use client";
 
+import BackNav from "../components/BackNav";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -105,9 +106,9 @@ export default function LoginPage() {
     <main className="login-screen">
       <div className="login-card">
 
-        <Link href="/" className="login-brand">
+        <BackNav><Link href="/" className="login-brand">
           Shop <span>Split</span>
-        </Link>
+        </Link></BackNav>
 
         <p className="login-tagline">
           Compare before you buy

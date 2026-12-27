@@ -14,8 +14,9 @@ type ObservationResult = {
 
 export async function recordPriceObservations(
   db: Database,
-  products: Product[],
-  observedAt: number = Date.now()
+  products: Pick<Product, "id" | "store" | "price" | "currency">[],
+  observedAt: number = Date.now(),
+  source: "serpapi" | "serper" = "serpapi"
 ): Promise<ObservationResult> {
 
   const result: ObservationResult = {
@@ -34,6 +35,7 @@ export async function recordPriceObservations(
   }
 
   const seen = new Set<string>();
+  const candidates: [string, string, number][] = [];
 
   for (const product of products.slice(0, 100)) {
 
@@ -43,6 +45,7 @@ export async function recordPriceObservations(
 
     if (
       !productId ||
+      productId.startsWith("serpapi-untrackable-") ||
       !retailer ||
       typeof price !== "number" ||
       !validPrice(price) ||
@@ -60,9 +63,13 @@ export async function recordPriceObservations(
     seen.add(key);
     result.eligible++;
 
-    const observationId = crypto.randomUUID();
+    candidates.push([productId, retailer, price]);
+  }
 
-    const inserted = await db.prepare(`
+  if (candidates.length) {
+    // Match all listings in one statement. Only watched, newly inserted
+    // observations need IDs and subsequent alert processing.
+    const { results } = await db.prepare(`
       INSERT INTO price_observations (
         id,
         product_id,
@@ -72,12 +79,15 @@ export async function recordPriceObservations(
         source,
         observed_at
       )
-      SELECT ?, ?, ?, ?, 'INR', 'serpapi', ?
+      SELECT lower(hex(randomblob(16))), json_extract(p.value, '$[0]'),
+             json_extract(p.value, '$[1]'), json_extract(p.value, '$[2]'),
+             'INR', ?, ?
+      FROM json_each(?) AS p
       WHERE EXISTS (
         SELECT 1
         FROM price_watches
-        WHERE product_id = ?
-          AND retailer = ?
+        WHERE product_id = json_extract(p.value, '$[0]')
+          AND retailer = json_extract(p.value, '$[1]')
           AND currency = 'INR'
           AND active = 1
       )
@@ -86,21 +96,10 @@ export async function recordPriceObservations(
         product_id,
         observed_at
       ) DO NOTHING
-    `).bind(
-      observationId,
-      productId,
-      retailer,
-      price,
-      observedAt,
-      productId,
-      retailer
-    ).run();
-
-    const changes = inserted.meta.changes ?? 0;
-
-    result.recorded += changes;
-
-    if (changes > 0) {
+      RETURNING id
+    `).bind(source, observedAt, JSON.stringify(candidates)).all<{ id: string }>();
+    result.recorded = results.length;
+    for (const { id: observationId } of results) {
       try {
         await generatePriceAlerts(db, observationId);
       } catch {

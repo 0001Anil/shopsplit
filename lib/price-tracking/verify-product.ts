@@ -14,7 +14,7 @@ export async function verifyTrackedProduct(
   const id = cleanText(productId, 500);
   const store = cleanText(retailer, 200);
 
-  if (!searchQuery || searchQuery.length < 2 || !id || !store) {
+  if (!searchQuery || searchQuery.length < 2 || !id || id.startsWith("serpapi-untrackable-") || !store) {
     return null;
   }
 

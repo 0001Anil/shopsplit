@@ -20,6 +20,9 @@ const db = {
     return {
       bind(...params) {
         return {
+          async all() {
+            return { results: sqlite.prepare(sql).all(...params) };
+          },
           async run() {
             const result = sqlite.prepare(sql).run(...params);
             return {

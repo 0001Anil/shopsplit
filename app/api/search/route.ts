@@ -119,11 +119,10 @@ export async function GET(request: NextRequest) {
       response.products ??
       response.results.flatMap(result => result.products);
 
+    // The homepage only consumes the ranked list. Keep grouped results for other clients.
+    const flat = request.headers.get("X-ShopSplit-Format") === "flat";
     return NextResponse.json(
-      {
-        ...response,
-        products
-      },
+      { ...response, products, results: flat ? undefined : response.results },
       {
         status: response.success ? 200 : 400,
         headers

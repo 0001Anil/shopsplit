@@ -1,3 +1,5 @@
+import BackNav from "../../components/BackNav";
+import "../../account.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -35,7 +37,7 @@ export default async function AdminGiftcards({ searchParams }: { searchParams: P
   const config = giftcardConfig(env);
 
   return <main className="shell dashboard-page">
-    <nav className="wishlist-nav" aria-label="Gift card admin navigation"><Link href="/admin">Administration</Link><Link href="/gift-cards">Gift card shop</Link></nav>
+    <nav className="wishlist-nav" aria-label="Gift card admin navigation"><BackNav><Link href="/admin">Administration</Link></BackNav><Link href="/gift-cards">Gift card shop</Link></nav>
     <header className="dashboard-hero"><div className="dashboard-profile"><h1>Gift cards and SplitCoins</h1><p>Manage the catalog, reward rates, and order exceptions.</p></div></header>
     {result && <p className="settings-feedback" role={result === "saved" ? "status" : "alert"}>{messages[result]}</p>}
 

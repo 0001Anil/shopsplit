@@ -1,5 +1,6 @@
 ﻿import type { MarketplaceResult, SearchResponse } from "./types";
 
+import { amazonLink } from "../affiliate/amazon";
 export type FallbackReason =
   | "quota_exhausted"
   | "api_unavailable"
@@ -58,7 +59,7 @@ export function getFallbackLinks(query: string) {
   return [
     {
       store: "Amazon",
-      url: `https://www.amazon.in/s?k=${q}`,
+      url: amazonLink(query),
     },
     {
       store: "Flipkart",

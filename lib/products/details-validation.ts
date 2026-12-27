@@ -100,9 +100,9 @@ export function isValidSellerOffer(
     return false;
   }
 
-  // Amazon live data remains disabled.
   if (/amazon/i.test(value.store)) {
-    return false;
+    if (value.store !== "Amazon.in" || value.inStock != null ||
+        new URL(value.url).hostname !== "www.amazon.in") return false;
   }
 
   if (

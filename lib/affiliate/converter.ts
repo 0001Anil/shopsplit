@@ -55,7 +55,8 @@ export function convertAffiliateLink(
       return result;
     }
 
-    if (!/^\/(?:dp|gp\/product)\/[A-Z0-9]{10}(?:\/|$)/i.test(url.pathname)) {
+    const search = url.pathname === "/s" && !!url.searchParams.get("k")?.trim();
+    if (!search && url.pathname !== "/" && !/^\/(?:dp|gp\/product)\/[A-Z0-9]{10}(?:\/|$)/i.test(url.pathname)) {
       return result;
     }
 

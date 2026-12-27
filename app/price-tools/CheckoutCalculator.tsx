@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { PriceField } from "./RangeField";
 import {
   calculateCheckoutOptions, formatPaise, parsePercent, parseRupees,
   type CheckoutOption, type Discount,
@@ -17,6 +18,7 @@ type Scenario = { id: number; name: string; price: string };
 type Result = CheckoutOption & { seller: string; key: string };
 
 function AmountField({ name, label, initial = "" }: { name: string; label: string; initial?: string }) {
+  if(name.endsWith("-price")) return <PriceField name={name} label={label} initial={initial}/>;
   return <label>{label}<input name={name} inputMode="decimal" maxLength={24} defaultValue={initial} /></label>;
 }
 

@@ -1,13 +1,16 @@
 "use client";
 
 import TrackPriceButton from "./TrackPriceButton";
+import { rememberTracking, type TrackingReturn } from "../../lib/price-tracking/login-return";
+import { matchModel } from "../../lib/products/catalog";
+import { amazonLink, isAmazonIndia } from "../../lib/affiliate/amazon";
 import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 import { usePriceWatches } from "../../lib/price-tracking/use-price-watches";
 import WishlistButton from "./WishlistButton";
 import { useWishlist } from "../../lib/wishlist/use-wishlist";
 import { wishlistKey } from "../../lib/wishlist/types";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { memo, useState, useRef, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import type {
   Product,
@@ -21,6 +24,9 @@ const priceFormatter = new Intl.NumberFormat("en-IN", {
 });
 
 interface ProductGridProps {
+  trackingReturn: TrackingReturn | null;
+  signedIn: boolean;
+  sessionLoading: boolean;
   products: Product[];
   query: string;
   message?: string;
@@ -37,14 +43,26 @@ function safeUrl(value?: string | null): string | null {
   }
 }
 
-export default function ProductGrid({
+function ProductGrid({
+  trackingReturn,
+  signedIn,
+  sessionLoading,
   products,
   query,
   message
 }: ProductGridProps) {
-  const [visibleCount, setVisibleCount] = useState(5);
+  const resumeProduct = products.find(p =>
+    p.id === trackingReturn?.id && p.store === trackingReturn.store
+  );
+  const [visibleCount, setVisibleCount] = useState(() =>
+    resumeProduct ? Math.max(5, products.indexOf(resumeProduct) + 1) : 5
+  );
   const [sort, setSort] = useState("relevance");
   const [retailer, setRetailer] = useState("all");
+  const [budget, setBudget] = useState(() =>
+    resumeProduct ? "" :
+    query.match(/\bunder\s+₹?([1-9]\d{2,6})\b/i)?.[1] ?? ""
+  );
 
   const [selectedProduct, setSelectedProduct] =
     useState<Product | null>(null);
@@ -141,22 +159,43 @@ export default function ProductGrid({
     setComparisonLoading(false);
   }
 
-  const wishlist = useWishlist();
+  const wishlist = useWishlist(signedIn);
   const priceTracking = usePriceTrackingAvailability();
-  const priceWatches = usePriceWatches(priceTracking.enabled);
+  const priceWatches = usePriceWatches(priceTracking.enabled && signedIn);
+  const loginDialog = useRef<HTMLDialogElement>(null);
+  const loginProduct = useRef<Product | null>(null);
+  const [resumed, setResumed] = useState(false);
 
   const retailers = useMemo(() => Array.from(new Set(products.map(product => product.store))).sort(), [products]);
   const sorted = useMemo(() => {
-    const filtered = retailer === "all" ? products : products.filter(product => product.store === retailer);
+    const filtered = products.filter(product =>
+      (retailer === "all" || product.store === retailer) &&
+      (!budget || (product.price !== null && product.price <= Number(budget)))
+    );
     if (sort === "low") return [...filtered].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
     if (sort === "high") return [...filtered].sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
     return filtered;
-  }, [products, retailer, sort]);
+  }, [products, retailer, sort, budget]);
 
   const visibleProducts = sorted.slice(0, visibleCount);
+  const priceCeiling = Math.max(1000, ...products.map(p => Math.ceil(p.price || 0)));
 
   return (
     <section className="live-products">
+      <dialog ref={loginDialog} className="track-login" aria-labelledby="track-login-title">
+        <h2 id="track-login-title">Log in to continue</h2>
+        <p>Log in to track this product and save your target price.</p>
+        <form method="dialog">
+          <button type="submit">Cancel</button>
+          <a href="/login" onClick={() => {
+            const product = loginProduct.current;
+            if (product) rememberTracking({ query, id: product.id, store: product.store });
+          }}>Log in</a>
+        </form>
+      </dialog>
+      {trackingReturn && !resumeProduct && (
+        <p role="status">That listing is no longer in the results. Please choose another product.</p>
+      )}
       <div className="product-results-heading">
         <div>
           <p className="eyebrow">DISCOVER AND COMPARE</p>
@@ -167,6 +206,27 @@ export default function ProductGrid({
         </div>
 
         <div className="product-controls">
+          <input
+            aria-label="Slide to set maximum price"
+            type="range"
+            min={1}
+            max={priceCeiling}
+            value={budget || priceCeiling}
+            style={{accentColor:"#7045ac", maxWidth:"100%"}}
+            onChange={event=>{setBudget(event.target.value);setVisibleCount(5)}}
+          />
+          <input
+            aria-label="Maximum price in rupees"
+            placeholder="Max ₹"
+            type="number"
+            min="1"
+            style={{ width: 108, padding: 9, borderRadius: 10, border: "1px solid #ddd4ed" }}
+            value={budget}
+            onChange={event => {
+              setBudget(event.target.value);
+              setVisibleCount(5);
+            }}
+          />
           <select
             aria-label="Filter by retailer"
             value={retailer}
@@ -202,45 +262,57 @@ export default function ProductGrid({
         <p className="product-data-message">{message}</p>
       )}
 
+      {!sorted.length && products.length > 0 && (
+        <p role="status">No listings fit these filters. Try another retailer or clear the maximum price.</p>
+      )}
       <div className="live-product-grid">
         {visibleProducts.map((product, index) => {
           const image = safeUrl(product.image);
-          const destination = safeUrl(product.url);
+          const amazon = isAmazonIndia(product.store);
+          const destination = amazon ? amazonLink(product.title, product.url) : safeUrl(product.url);
+          const model = matchModel(product.title);
 
           return (
             <article
               className="live-product-card"
               key={`${product.store}-${product.id}-${index}`}
             >
-              {priceTracking.enabled && (<TrackPriceButton
+              {!amazon && !product.id.startsWith("serpapi-untrackable-") && priceTracking.enabled && (<TrackPriceButton
                 product={product}
                 query={query}
                 tracked={priceWatches.isTracked(product)}
-                statusLoading={priceWatches.loading}
+                signedIn={signedIn && (priceWatches.authenticated || Boolean(priceWatches.error))}
+                onResume={!resumed && product === resumeProduct ? () => setResumed(true) : undefined}
+                onLoginRequired={() => {
+                  loginProduct.current = product;
+                  loginDialog.current?.showModal();
+                }}
+                statusLoading={sessionLoading || priceWatches.loading}
                 paused={priceWatches.getWatch(product)?.active === 0}
                 onTracked={() => priceWatches.refresh()}
               />)}
-              <WishlistButton
+              {!amazon && <WishlistButton
                 product={product}
                 saved={wishlist.isSaved(product)}
-                loading={wishlist.loading}
+                loading={sessionLoading || wishlist.loading}
                 busy={
                   wishlist.busyKey ===
                   wishlistKey(product.store, product.id)
                 }
                 disabled={wishlist.busyKey !== null}
                 onToggle={wishlist.toggle}
-              />
+              />}
               <div className="live-product-image">
                 <span className="product-image-placeholder">
-                  Image unavailable
+                  {amazon ? "Amazon.in" : "Image unavailable"}
                 </span>
 
                 {image && (
                   <img
                     src={image}
                     alt={product.title}
-                    loading="lazy"
+                    loading={index < 2 ? "eager" : "lazy"}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={event => {
                       event.currentTarget.style.display = "none";
@@ -255,6 +327,9 @@ export default function ProductGrid({
                 </span>
 
                 <h3>{product.title}</h3>
+                {model && (
+                  <a href={"/price-history/" + model.slug}>Compare price history</a>
+                )}
 
                 <div className="product-price">
                   {product.price !== null
@@ -262,14 +337,14 @@ export default function ProductGrid({
                     : "Check price"}
                 </div>
 
-                <div className="product-rating">
+                {!amazon && <div className="product-rating">
                   {product.rating !== null
                     ? `\u2605 ${product.rating}`
                     : "Not yet rated"}
 
                   {product.reviewCount !== null &&
                     ` (${product.reviewCount.toLocaleString("en-IN")})`}
-                </div>
+                </div>}
 
                 {product.immersiveToken ? (
                   <button
@@ -284,9 +359,9 @@ export default function ProductGrid({
                     className="product-view-button"
                     href={destination}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel={amazon ? "sponsored noopener noreferrer" : "noopener noreferrer"}
                   >
-                    View product &rarr;
+                    {amazon ? "View on Amazon.in (affiliate)" : "View product"} &rarr;
                   </a>
                 ) : (
                   <span className="product-view-button disabled">
@@ -331,3 +406,5 @@ export default function ProductGrid({
     </section>
   );
 }
+
+export default memo(ProductGrid);

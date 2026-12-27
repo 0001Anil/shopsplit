@@ -1,6 +1,7 @@
 
 "use client";
 
+import BackNav from "../components/BackNav";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -190,9 +191,9 @@ export default function ResetPasswordPage() {
     <main className="reset-screen">
       <div className="reset-card">
 
-        <Link href="/" className="reset-brand">
+        <BackNav><Link href="/" className="reset-brand">
           Shop <span>Split</span>
-        </Link>
+        </Link></BackNav>
 
         <p className="reset-tagline">
           Compare before you buy

@@ -1,4 +1,6 @@
 "use client";
+import BackNav from "../components/BackNav";
+import "../account.css";
 import { usePriceTrackingAvailability } from "../../lib/price-tracking/use-availability";
 
 import { useEffect, useState } from "react";
@@ -108,7 +110,7 @@ export default function DashboardPage() {
   return (
     <main className="shell dashboard-page">
       <nav className="wishlist-nav">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/">Continue shopping</Link>
       </nav>
 

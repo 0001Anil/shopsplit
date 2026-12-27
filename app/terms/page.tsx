@@ -1,3 +1,4 @@
+import BackNav from "../components/BackNav";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -17,9 +18,9 @@ export default function TermsPage() {
       color: "#29243b",
       lineHeight: 1.8
     }}>
-      <Link href="/" style={{ color: "#9575cd" }}>
-        Back to ShopSplit
-      </Link>
+      <BackNav><Link href="/" style={{ color: "#9575cd" }}>
+        ShopSplit
+      </Link></BackNav>
 
       <h1>Terms of Service</h1>
       <p>Last updated: 22 December 2026</p>

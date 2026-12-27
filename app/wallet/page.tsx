@@ -1,3 +1,5 @@
+import BackNav from "../components/BackNav";
+import "../account.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "../../lib/auth/require-user";
@@ -91,7 +93,7 @@ export default async function WalletPage() {
   return (
     <main className="shell dashboard-page">
       <nav className="wishlist-nav" aria-label="Wallet navigation">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href={result.status === "ready" ? "/dashboard" : "/"}>
           {result.status === "ready" ? "Dashboard" : "Continue shopping"}
         </Link>
@@ -165,13 +167,19 @@ export default async function WalletPage() {
                       </div>
                       <strong>{transaction.direction === "debit" ? "−" : "+"}{numberFormat.format(transaction.points)} points</strong>
                       <span className="wallet-status" data-status={transaction.status}>
-                        {transaction.status}
+                        {transaction.store === "IGP" && transaction.status === "approved" ? "confirmed" : transaction.status}
                       </span>
                     </li>
                   ))}
                 </ul>
               </>
-            ) : <p>Your bonuses, gift card rewards, and redemptions will appear here.</p>}
+            ) : <p>Your bonuses, purchase rewards, and redemptions will appear here.</p>}
+          </section>
+          <section className="wallet-history">
+            <h2>IGP purchase tracking</h2>
+            <p>Tracked IGP rewards show as pending until IGP approves the commission.
+              Only confirmed coins count toward your available balance. Rejected orders earn no coins.</p>
+            <a className="account-action" href="/wallet">Refresh wallet</a>
           </section>
           <section className="wallet-history">
             <h2>Gift card rewards</h2>

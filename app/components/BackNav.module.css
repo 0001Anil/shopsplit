@@ -1,0 +1,43 @@
+div.group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+nav > div.group, header > div.group, main > div.group {
+  margin-inline: 0 auto;
+  width: fit-content;
+}
+
+.group button.back {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f2edff;
+  color: #59379a;
+  cursor: pointer;
+}
+
+@media (max-width: 620px) {
+  .group button.back {
+    display: grid;
+  }
+}
+
+.group button.back:hover {
+  background: #e5dbff;
+}
+
+.group button.back:focus-visible {
+  outline: 2px solid #59379a;
+  outline-offset: 2px;
+}

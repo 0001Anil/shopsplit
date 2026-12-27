@@ -1,0 +1,231 @@
+.deals-page {
+  margin: auto;
+  width: min(1160px, calc(100% - 36px));
+  padding: 22px 0 64px;
+  color: #312445;
+}
+.deals-page a {
+  color: #563392;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.deals-top,
+.deals-title,
+.deal-price,
+.deals-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.deals-top {
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.deals-top a:first-child {
+  margin-right: auto;
+  color: #342c46;
+  font-size: 23px;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+.deals-banner {
+  border-radius: 26px;
+  padding: clamp(22px, 4vw, 48px);
+  background:
+    radial-gradient(circle at 90% 0, #ffe6cf, transparent 40%),
+    linear-gradient(120deg, #eae2ff, #fbeef9);
+}
+.deals-banner h1 {
+  margin: 8px 0;
+  font-size: clamp(36px, 6vw, 62px);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+.deals-banner p {
+  max-width: 640px;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+.deals-banner small {
+  letter-spacing: 1.4px;
+  font-weight: 800;
+  color: #65438b;
+}
+.deals-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 16px 0;
+  background: #fbf9fdf7;
+  scrollbar-width: thin;
+}
+.deals-tabs a {
+  border: 1px solid #e4d9f1;
+  border-radius: 30px;
+  text-decoration: none;
+  padding: 10px 15px;
+  white-space: nowrap;
+  background: white;
+  font-size: 14px;
+}
+.deals-tabs a:hover,
+.deals-tabs a:focus-visible {
+  background: #563392;
+  color: white;
+}
+.deals-section {
+  scroll-margin-top: 80px;
+  margin: 18px 0 44px;
+}
+.deals-title {
+  margin-bottom: 16px;
+}
+.deals-title h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  margin: 0 0 3px;
+  letter-spacing: -0.04em;
+}
+.deals-title small,
+.deals-footer,
+.deals-section p {
+  color: #695e78;
+}
+.deals-title a {
+  font-size: 14px;
+}
+.deals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.deal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  border: 1px solid #eae2f3;
+  background: white;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 5px 18px #39176306;
+}
+.deal-photo {
+  height: clamp(140px, 17vw, 205px);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.deal-photo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+.deal-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: #075742;
+  background: #d8f7e7;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.deal-card small,
+.photo-error {
+  color: #6e617d;
+  overflow-wrap: anywhere;
+}
+.deal-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.deal-price {
+  margin-top: auto;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+}
+.deal-price strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.deal-price del {
+  color: #776e82;
+  font-size: 14px;
+}
+.deal-card .deal-go {
+  border-radius: 12px;
+  background: #f2ecfc;
+  padding: 11px 6px;
+  text-align: center;
+  font-size: 14px;
+  text-decoration: none;
+}
+.deal-card .deal-go:hover {
+  background: #583590;
+  color: white;
+}
+.deals-page aside,
+.deals-more {
+  background: #fff;
+  padding: 22px;
+  border-radius: 18px;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+.deals-footer {
+  font-size: 14px;
+  line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .deals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 520px) {
+  .deal-card {
+    padding: 11px;
+    gap: 7px;
+    border-radius: 16px;
+  }
+  .deal-card h3,
+  .deal-card .deal-go {
+    font-size: 14px;
+  }
+  .deal-price strong {
+    font-size: 18px;
+  }
+  .deals-page {
+    width: calc(100% - 24px);
+  }
+  .deals-top {
+    font-size: 13px;
+  }
+  .deals-tabs a {
+    padding: 9px 12px;
+  }
+  .deals-title {
+    gap: 6px;
+  }
+  .deal-badge {
+    top: 7px;
+    left: 7px;
+  }
+}

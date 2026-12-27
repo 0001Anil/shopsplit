@@ -1,3 +1,5 @@
+import BackNav from "../components/BackNav";
+import "../account.css";
 import Link from "next/link";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { requireUser } from "../../lib/auth/require-user";
@@ -31,7 +33,7 @@ export default async function Referrals() {
   const data = await load().catch(() => undefined);
   return <main className="shell dashboard-page">
     <nav className="wishlist-nav" aria-label="Referral navigation">
-      <Link href="/">ShopSplit</Link><Link href="/wallet">SplitCoins wallet</Link>
+      <BackNav><Link href="/">ShopSplit</Link></BackNav><Link href="/wallet">SplitCoins wallet</Link>
     </nav>
     <header className="dashboard-hero">
       <div className="dashboard-profile">

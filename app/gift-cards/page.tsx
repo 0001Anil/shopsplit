@@ -1,3 +1,5 @@
+import BackNav from "../components/BackNav";
+import "../account.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -25,7 +27,7 @@ export default async function GiftCardsPage() {
   return (
     <main className="shell dashboard-page">
       <nav className="wishlist-nav" aria-label="Gift card navigation">
-        <Link href="/">ShopSplit</Link>
+        <BackNav><Link href="/">ShopSplit</Link></BackNav>
         <Link href="/gift-cards/orders">My gift cards</Link>
       </nav>
       <header className="dashboard-hero"><div className="dashboard-profile">

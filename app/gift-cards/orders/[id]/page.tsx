@@ -1,3 +1,5 @@
+import BackNav from "../../../components/BackNav";
+import "../../../account.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "../../../../lib/auth/require-user";
@@ -16,7 +18,7 @@ export default async function GiftcardOrderPage({ params }: { params: Promise<{ 
   if (!order || order.user_id !== auth.userId) notFound();
 
   return <main className="shell dashboard-page settings-page">
-    <nav className="wishlist-nav" aria-label="Order navigation"><Link href="/">ShopSplit</Link><Link href="/gift-cards/orders">My gift cards</Link></nav>
+    <nav className="wishlist-nav" aria-label="Order navigation"><BackNav><Link href="/">ShopSplit</Link></BackNav><Link href="/gift-cards/orders">My gift cards</Link></nav>
     <header className="dashboard-hero"><div className="dashboard-profile"><h1>{order.brand} gift card</h1><p>{orderLabels[order.state]}</p></div></header>
     <section className="wallet-history">
       <h2>Order details</h2>

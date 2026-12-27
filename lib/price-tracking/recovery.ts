@@ -13,7 +13,7 @@ export async function recoverPriceAlerts(db: Database) {
       ON w.product_id = o.product_id
       AND w.retailer = o.retailer
       AND w.currency = o.currency
-    WHERE o.source = 'serpapi'
+    WHERE o.source IN ('serpapi', 'serper')
       AND o.observed_at >= ?
       AND o.observed_at <= ?
       AND o.observed_at >= w.updated_at
@@ -41,7 +41,7 @@ export async function recoverPriceAlerts(db: Database) {
         WHERE newer.product_id = o.product_id
           AND newer.retailer = o.retailer
           AND newer.currency = o.currency
-          AND newer.source = 'serpapi'
+          AND newer.source IN ('serpapi', 'serper')
           AND newer.observed_at > o.observed_at
           AND newer.observed_at <= ?
       )

@@ -1,5 +1,6 @@
 ﻿import { getCloudflareContext } from "@opennextjs/cloudflare";
 
+import { amazonTag } from "./amazon";
 import {
   getAffiliateConfig,
   type AffiliateEnvironment
@@ -21,10 +22,10 @@ export async function getCloudflareAffiliateConfig():
 
     return getAffiliateConfig({
       AFFILIATE_AMAZON_ENABLED:
-        bindings.AFFILIATE_AMAZON_ENABLED,
+        bindings.AFFILIATE_AMAZON_ENABLED ?? "true",
 
       AFFILIATE_AMAZON_TAG:
-        bindings.AFFILIATE_AMAZON_TAG
+        bindings.AFFILIATE_AMAZON_TAG ?? amazonTag
     });
 
   } catch {

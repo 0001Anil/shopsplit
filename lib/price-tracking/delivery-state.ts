@@ -61,7 +61,7 @@ export async function beginDeliveryAttempt(
           AND o.currency = w.currency
           AND o.product_id = w.product_id
           AND o.retailer = w.retailer
-          AND o.source = 'serpapi'
+          AND o.source IN ('serpapi', 'serper')
           AND o.price = price_alerts.observed_price
           AND w.target_price = price_alerts.target_price
           AND o.price <= w.target_price
@@ -74,7 +74,7 @@ export async function beginDeliveryAttempt(
             WHERE newer.product_id = o.product_id
               AND newer.retailer = o.retailer
               AND newer.currency = o.currency
-              AND newer.source = 'serpapi'
+              AND newer.source IN ('serpapi', 'serper')
               AND newer.observed_at > o.observed_at
               AND newer.observed_at <= ?
           )

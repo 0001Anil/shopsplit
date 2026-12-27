@@ -43,7 +43,7 @@ export async function generatePriceAlerts(
       AND o.retailer = w.retailer
       AND o.currency = w.currency
     WHERE o.id = ?
-      AND o.source = 'serpapi'
+      AND o.source IN ('serpapi', 'serper')
       AND w.active = 1
       AND w.notifications_enabled = 1
       AND o.price <= w.target_price
@@ -69,7 +69,7 @@ export async function generatePriceAlerts(
         WHERE newer.product_id = o.product_id
           AND newer.retailer = o.retailer
           AND newer.currency = o.currency
-          AND newer.source = 'serpapi'
+          AND newer.source IN ('serpapi', 'serper')
           AND newer.observed_at > o.observed_at
           AND newer.observed_at <= ?
       )

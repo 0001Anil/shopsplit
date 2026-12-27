@@ -24,3 +24,9 @@ out/
 # Development-only database testing API
 /app/api/db-test/
 /local-backups/
+
+# Local homepage screenshots
+/shopsplit-desktop.png
+/shopsplit-mobile.png
+/shopsplit-mobile-hero.png
+/shopsplit-mobile-live.png
